@@ -21,12 +21,12 @@ cincoregioes@gmail.com
 - **5 simulados de 10 questões.** Quem acerta 10 ganha 1 pacote; com qualquer erro ganha 1 figurinha. As alternativas corretas são redistribuídas automaticamente.
 - **Desafio Final** (10 questões) e **Missão Resgate** (5 questões).
 - **Pesquisa 1** (diagnóstico inicial) e **Pesquisa 2** (avaliação final), anônimas, com indicadores de antes e depois.
-- **Game match-3** com 5 fases pedagógicas, que revela as figurinhas do álbum e dá prêmios ao álbum.
+- **Game Missão Respeito** (match-3) com 18 fases pedagógicas e mini-histórias, mascote, situações-problema com explicação, desafio do dia, baú diário, sequência de vitórias e área do professor. Cada fase vencida manda uma figurinha para o álbum uma única vez. Detalhes em `game/README.md`.
 - **Painel dos professores** (`professor.html`) com login por nome de usuário, impacto antes e depois, ciclos, concluintes e exportação em CSV.
 - **PWA** offline e **APK Android**.
 
 ## Onde editar o conteúdo
-Todo o conteúdo pedagógico (figurinhas, páginas, simulados, desafio, missão, pesquisas e fases do game) está em **`album-data.js`**.
+Todo o conteúdo pedagógico (figurinhas, páginas, simulados, desafio, missão e pesquisas) está em **`album-data.js`**. As fases e as situações-problema do game ficam em `game/game.js` e `game/perguntas-game.js`.
 
 ## Figurinhas
 As 36 figurinhas da pasta `figurinhas/` são as artes finais, no formato vertical 9:16 (768×1376 px).
@@ -42,7 +42,7 @@ O álbum vem em **modo livre**: tudo funciona sem servidor (álbum, pacotes, sim
 ### Para ter o painel dos professores (opcional)
 1. Crie um projeto no Supabase e rode `supabase/COMBATE_BULLYING_SUPABASE.sql` no SQL Editor.
 2. Crie o login de cada professor com o comando que está no fim do arquivo.
-3. Em `supabase-config.js`, preencha `url` e a chave pública (`publishableKey` e `anonKey`) e mude `enabled` para `true`. Em `game/game-v13.js`, preencha a mesma `url` e `key`.
+3. Em `supabase-config.js`, preencha `url` e a chave pública (`publishableKey` e `anonKey`) e mude `enabled` para `true`. Em `game/config-game.js`, preencha a mesma `url` e `key` em `CB_GAME_SUPABASE`.
 
 Com o Supabase ligado, o professor também pode liberar a Pesquisa 2 para a turma inteira pelo painel.
 

@@ -1,180 +1,188 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <link rel="icon" type="image/svg+xml" href="../logo-projeto.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Missão Respeito — Game Combate ao Bullying</title>
+<meta name="description" content="Game educativo match-3 sobre combate ao bullying e ao cyberbullying. Prof. Carlos André Tavares de Lima.">
+<meta name="theme-color" content="#0b1640">
+<link rel="icon" type="image/svg+xml" href="../logo-projeto.svg">
 <link rel="apple-touch-icon" href="../logo-projeto-192.png">
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Game — Combate ao Bullying</title>
-  <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="mobile-fix.css" />
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <audio id="audioFundo" src="audio/fundo.mp3" loop></audio>
-  <audio id="audioClick" src="audio/click.mp3"></audio>
-  <audio id="audioSwipe" src="audio/swipe.mp3"></audio>
-  <audio id="audioMatch" src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_0625c1539c.mp3?filename=success-1-6297.mp3" preload="auto" onerror="if(!this.dataset.local){this.dataset.local=1;this.src='audio/match.mp3'}"></audio>
-  <audio id="audioSparkle" src="audio/sparkle.mp3"></audio>
-  <audio id="audioBomba" src="audio/bomba.mp3"></audio>
-  <audio id="audioFoguete" src="audio/foguete.mp3"></audio>
-  <audio id="audioPa" src="audio/pa.mp3"></audio>
-  <audio id="audioErro" src="audio/erro.mp3"></audio>
-  <audio id="audioVitoria" src="audio/vitoria.mp3"></audio>
+<div id="cenario" class="cenario" aria-hidden="true"></div>
+<audio id="musica" src="audio/fundo.mp3" loop preload="none"></audio>
 
-  <button id="dxGameBack" onclick="window.location.href='../index.html'">← Voltar ao álbum</button>
-
-  <!-- TELA 1: explicação da fase -->
-  <div class="pagina" id="telaIntro">
-    <header class="topbar">
-      <div>
-        <h1>Game Combate ao Bullying</h1>
-        <p>Combine peças, cumpra os objetivos e revele uma figurinha do álbum a cada fase.</p>
-      </div>
-      <div class="topbar-actions">
-        <button id="btnAudio" class="btn btn-dark">Ligar música</button>
-        <button id="btnReiniciar" class="btn btn-dark">Reiniciar jogo</button>
-      </div>
-    </header>
-
-    <main class="intro-grade">
-      <section class="intro-card intro-fase">
-        <span class="intro-etiqueta">Fase <b id="faseAtual">1</b></span>
-        <h2 id="tituloFase">Fase 1</h2>
-        <p id="subtituloFase">Troque peças por clique ou arrastando um bloco por vez.</p>
-        <div class="painel-preparo">
-          <h3>Tema da fase</h3>
-          <p id="temaFase">Cada fase tem layout, fundo e dificuldade próprios.</p>
-        </div>
-        <button id="btnIniciarFase" class="btn btn-primary btn-iniciar">▶ Iniciar fase</button>
-      </section>
-
-      <section class="intro-card">
-        <h3>Objetivos da fase</h3>
-        <div class="objetivos">
-          <div class="objetivo-item"><span>Meta de pontos</span><strong id="metaPontos">0 / 0</strong></div>
-          <div class="objetivo-item"><span>Cactos quebrados</span><strong id="metaCactos">0 / 0</strong></div>
-          <div class="objetivo-item"><span>Figurinha desvendada</span><strong id="metaFigurinha">0 / 0</strong></div>
-          <div class="barra"><div id="progresso" class="progresso"></div></div>
-          <small id="descricaoFase">Conclua os 3 objetivos para passar de fase.</small>
-        </div>
-        <h3>Como jogar</h3>
-        <ul class="intro-lista">
-          <li>Troque duas peças vizinhas (clique ou arraste) para formar 3 ou mais iguais.</li>
-          <li>4 peças iguais criam um <b>foguete</b>; 5 peças criam uma <b>bomba</b>.</li>
-          <li>Cactos precisam de <b>3 acertos</b> ao lado deles.</li>
-          <li>Cada combinação revela um pedaço da <b>figurinha</b>. Ao vencer, ela vai para o seu álbum.</li>
-        </ul>
-      </section>
-
-      <section class="intro-card">
-        <h3>Boosters</h3>
-        <ul class="intro-lista intro-boosters">
-          <li><span>💣</span><b>Bomba</b> — quebra uma área 3x3.</li>
-          <li><span>🚀</span><b>Foguete</b> — quebra uma linha inteira.</li>
-          <li><span>🪏</span><b>Pá</b> — quebra um bloco.</li>
-        </ul>
-        <p class="intro-dica">Na tela do jogo, toque no booster e depois na peça do tabuleiro.</p>
-      </section>
-    </main>
-  </div>
-
-  <!-- TELA 2: jogo em tela cheia -->
-  <div id="telaJogo" class="tela-jogo escondida">
-    <aside class="jogo-esq">
-      <div class="jogo-titulo"><b>Fase <span id="jogoFaseNum">1</span></b> <span id="jogoFaseNome"></span></div>
-      <div class="figurinha-box">
-        <div class="figurinha-head">
-          <h2>Figurinha sendo revelada</h2>
-          <span id="figurinhaArquivo" class="etiqueta-arquivo">Figurinha do álbum</span>
-        </div>
-        <div id="stickerPreview" class="sticker-preview sem-imagem">
-          <img id="stickerImage" alt="Figurinha" />
-          <div id="stickerFallback" class="sticker-fallback">
-            <div class="fallback-numero" id="fallbackNumero">001</div>
-            <div class="fallback-texto">FIGURINHA</div>
-          </div>
-          <div id="stickerMask" class="sticker-mask"></div>
-        </div>
-        <div class="figurinha-stats">
-          <span id="coberturaRestante">0 blocos cobrindo</span>
-          <span id="porcentagemVisivel">0% visível</span>
-        </div>
-      </div>
-    </aside>
-
-    <section class="jogo-centro">
-      <div id="tabuleiro" class="tabuleiro"></div>
-    </section>
-
-    <aside class="jogo-dir">
-      <div class="card-info">
-        <div class="linha-info"><span>Pontos</span><strong id="pontos">0</strong></div>
-        <div class="linha-info"><span>Jogadas</span><strong id="movimentos">0</strong></div>
-        <div class="linha-info"><span>Figurinha</span><strong id="figurinhaNumero">001</strong></div>
-      </div>
-      <div id="statusBooster" class="status-booster">Nenhum booster ativo.</div>
-      <button id="boosterBomba" class="booster-btn">
-        <span class="booster-icone">💣</span>
-        <span class="booster-texto"><strong>Bomba</strong><small>Área 3x3</small></span>
-        <span id="qtdBomba" class="booster-qtd">3</span>
-      </button>
-      <button id="boosterFoguete" class="booster-btn">
-        <span class="booster-icone">🚀</span>
-        <span class="booster-texto"><strong>Foguete</strong><small>Linha inteira</small></span>
-        <span id="qtdFoguete" class="booster-qtd">3</span>
-      </button>
-      <button id="boosterPa" class="booster-btn">
-        <span class="booster-icone">🪏</span>
-        <span class="booster-texto"><strong>Pá</strong><small>1 bloco</small></span>
-        <span id="qtdPa" class="booster-qtd">3</span>
-      </button>
-      <div class="jogo-acoes">
-        <button id="btnEmbaralhar" class="btn">Embaralhar</button>
-        <button id="btnProximaFase" class="btn btn-primary" disabled>Próxima fase</button>
-        <button id="btnVerExplicacao" class="btn btn-dark">ⓘ Explicação da fase</button>
-        <button id="btnSairJogo" class="btn btn-dark">← Voltar ao álbum</button>
-      </div>
-    </aside>
-  </div>
-
-  <div id="modal" class="modal escondido">
-    <div class="modal-box">
-      <h2 id="modalTitulo">Resultado</h2>
-      <p id="modalTexto"></p>
-      <div class="modal-actions">
-        <button id="btnModalPrincipal" class="btn btn-primary">Continuar</button>
-        <button id="btnModalSecundario" class="btn btn-dark escondido">Fechar</button>
-      </div>
+<!-- ===================== INÍCIO ===================== -->
+<section id="telaInicio" class="tela ativa">
+  <div class="inicio-box">
+    <img src="../logo-projeto.svg" alt="" class="inicio-logo">
+    <p class="inicio-sobre">Game Combate ao Bullying e ao Cyberbullying</p>
+    <h1 class="inicio-titulo">Missão <span>Respeito</span></h1>
+    <p class="inicio-sub">Combine os valores, desfaça as ofensas, quebre as correntes do silêncio e revele as 36 figurinhas.</p>
+    <label class="inicio-nome">
+      <span>Seu nome (para o certificado)</span>
+      <input id="inputNome" maxlength="40" placeholder="Digite seu nome" autocomplete="off">
+    </label>
+    <div class="inicio-botoes">
+      <button class="btn btn-grande btn-amarelo" id="btnJogar">▶ Jogar</button>
+      <button class="btn btn-bau" id="btnBauInicio">🎁 Baú diário <b id="bauStatus">Pronto!</b></button>
+      <button class="btn" id="btnColecao">🗂️ Minha coleção <b id="contColecao">0/36</b></button>
+      <button class="btn" id="btnComoJogar">❓ Como jogar</button>
+    </div>
+    <div class="inicio-rodape">
+      <button class="btn-mini" id="btnMudoInicio">🔊 Som ligado</button>
+      <button class="btn-mini" id="btnVolumeInicio">🎚️ Música e volume</button>
+      <button class="btn-mini" id="btnVoltarAlbum" hidden>📒 Voltar ao álbum</button>
+      <button class="btn-mini" id="btnProfessor">👩‍🏫 Professor</button>
+      <button class="btn-mini" id="btnCreditos">ℹ️ Créditos</button>
     </div>
   </div>
+</section>
 
-  <script src="../album-data.js"></script>
-  <script src="figurinhas/figurinhas-config.js"></script>
-  <script src="script.js"></script>
-  <script src="game-v13.js"></script>
-<script>
-/* Duas telas: explicação da fase e jogo em tela cheia */
-(function(){
-  var intro=document.getElementById('telaIntro'), jogo=document.getElementById('telaJogo'), voltar=document.getElementById('dxGameBack');
-  function mostrarJogo(){
-    intro.classList.add('escondida'); jogo.classList.remove('escondida'); if(voltar) voltar.classList.add('escondida');
-    document.body.classList.add('modo-jogo');
-    try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen && window.innerWidth>900) document.documentElement.requestFullscreen().catch(function(){}); }catch(e){}
-  }
-  function mostrarIntro(){
-    jogo.classList.add('escondida'); intro.classList.remove('escondida'); if(voltar) voltar.classList.remove('escondida');
-    document.body.classList.remove('modo-jogo'); window.scrollTo(0,0);
-  }
-  document.getElementById('btnIniciarFase').addEventListener('click',mostrarJogo);
-  document.getElementById('btnVerExplicacao').addEventListener('click',mostrarIntro);
-  document.getElementById('btnSairJogo').addEventListener('click',function(){ try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} window.location.href='../index.html'; });
-  // título da fase também na tela do jogo
-  function copiarTitulo(){ document.getElementById('jogoFaseNum').textContent=document.getElementById('faseAtual').textContent; document.getElementById('jogoFaseNome').textContent=(document.getElementById('tituloFase').textContent||'').replace(/^Fase\s*\d+\s*[—-]\s*/,''); }
-  var ultimaFase=null;
-  new MutationObserver(function(){ copiarTitulo(); var f=document.getElementById('faseAtual').textContent; if(ultimaFase!==null && f!==ultimaFase) mostrarIntro(); ultimaFase=f; }).observe(document.getElementById('faseAtual'),{childList:true,characterData:true,subtree:true});
-  new MutationObserver(copiarTitulo).observe(document.getElementById('tituloFase'),{childList:true,characterData:true,subtree:true});
-  window.addEventListener('load',function(){ copiarTitulo(); ultimaFase=document.getElementById('faseAtual').textContent; });
-})();
-</script>
+<!-- ===================== MAPA ===================== -->
+<section id="telaMapa" class="tela">
+  <header class="barra-topo">
+    <button class="btn-mini" data-ir="telaInicio">← Início</button>
+    <h2>Mapa da Missão</h2>
+    <div class="topo-dir"><span class="pilula pilula-seq" id="pilulaSeq" title="Vitórias seguidas">🔥 <b id="mapaSeq">0</b></span> <span class="pilula">⭐ <b id="totalEstrelas">0</b>/<span id="maxEstrelas">54</span></span></div>
+  </header>
+  <div id="mapa" class="mapa"></div>
+</section>
+
+<!-- ===================== INTRO DA FASE ===================== -->
+<section id="telaFase" class="tela">
+  <header class="barra-topo">
+    <button class="btn-mini" data-ir="telaMapa">← Mapa</button>
+    <h2 id="faseIntroNum">Fase 1</h2>
+    <div class="topo-dir"></div>
+  </header>
+  <div class="fase-intro">
+    <div class="fase-card">
+      <span class="etiqueta" id="faseIntroPagina">Página 1</span>
+      <h3 id="faseIntroTitulo">Título</h3>
+      <div class="caso mascote" data-humor="feliz">
+        <div class="mascote-corpo"></div>
+        <p class="balao" id="faseIntroCaso"></p>
+      </div>
+      <p id="faseIntroTexto" class="fase-texto"></p>
+      <div class="atitude"><b>Atitude:</b> <span id="faseIntroAtitude"></span></div>
+    </div>
+    <div class="fase-card">
+      <h4>Objetivos</h4>
+      <ul id="faseIntroObjetivos" class="lista-objetivos"></ul>
+      <p class="fase-jogadas">🎯 <b id="faseIntroJogadas">20</b> jogadas</p>
+      <div class="fase-estrelas" id="faseIntroEstrelas"></div>
+      <div class="fase-seq" id="faseIntroSeq"></div>
+      <button class="btn btn-grande btn-amarelo" id="btnIniciarFase">▶ Iniciar fase</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== JOGO ===================== -->
+<section id="telaJogo" class="tela">
+  <div class="jogo">
+    <aside class="jogo-lado jogo-esq">
+      <div class="jogo-titulo"><b id="jogoFaseNum">Fase 1</b><span id="jogoFaseNome"></span></div>
+      <div class="figurinha-box">
+        <div class="figurinha-topo"><span>Figurinha</span><b id="figNumero">01</b></div>
+        <div class="figurinha" id="figurinha">
+          <img id="figImg" alt="Figurinha sendo revelada">
+          <div class="fig-mascara" id="figMascara"></div>
+        </div>
+        <div class="fig-barra"><div id="figBarra"></div></div>
+        <small id="figPorcento">0% revelada</small>
+      </div>
+    </aside>
+
+    <main class="jogo-centro">
+      <div class="hud">
+        <div class="hud-item"><small>Jogadas</small><b id="hudJogadas">0</b></div>
+        <div class="hud-item hud-pontos"><small>Pontos</small><b id="hudPontos">0</b>
+          <div class="estrelas-barra"><div id="hudEstrelasBarra"></div><i id="m1"></i><i id="m2"></i><i id="m3"></i></div>
+        </div>
+        <div class="hud-objetivos" id="hudObjetivos"></div>
+      </div>
+      <div class="tabuleiro-wrap">
+        <div id="tabuleiro" class="tabuleiro" aria-label="Tabuleiro"></div>
+        <div id="mensagemCombo" class="mensagem-combo"></div>
+      </div>
+    </main>
+
+    <aside class="jogo-lado jogo-dir">
+      <div class="mascote mascote-jogo" data-humor="feliz">
+        <div class="mascote-corpo"></div>
+        <p class="balao">Vamos lá!</p>
+      </div>
+      <div class="boosters">
+        <button class="booster" data-booster="martelo" title="Quebra 1 peça, ofensa ou corrente"><span>🔨</span><small>Martelo</small><b id="qMartelo">0</b></button>
+        <button class="booster" data-booster="foguete" title="Limpa uma linha inteira"><span>🚀</span><small>Foguete</small><b id="qFoguete">0</b></button>
+        <button class="booster" data-booster="mistura" title="Embaralha o tabuleiro sem gastar jogada"><span>🔀</span><small>Misturar</small><b id="qMistura">0</b></button>
+        <button class="booster" data-booster="arco" title="Transforma uma peça em arco-íris, sem gastar jogada"><span>🌈</span><small>Arco-íris</small><b id="qArco">0</b></button>
+      </div>
+      <div id="statusBooster" class="status-booster">Toque num reforço e depois numa peça.</div>
+      <div class="jogo-acoes">
+        <button class="btn-mini" id="btnPausa">⏸️ Pausa</button>
+        <button class="btn-mini" id="btnMudoJogo" title="Desligar ou ligar todo o som">🔊</button>
+        <button class="btn-mini" id="btnMusicaJogo" title="Desligar a música">🎵</button>
+        <button class="btn-mini" id="btnVolumeJogo" title="Música e volume">🎚️ Volume</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ===================== COLEÇÃO ===================== -->
+<section id="telaColecao" class="tela">
+  <header class="barra-topo">
+    <button class="btn-mini" id="btnVoltarColecao">← Voltar</button>
+    <h2>Minha coleção</h2>
+    <div class="topo-dir"><span class="pilula">🗂️ <b id="contColecao2">0</b>/36</span></div>
+  </header>
+  <div id="colecao" class="colecao"></div>
+</section>
+
+<!-- ===================== MODAL ===================== -->
+<div id="modal" class="modal escondido" role="dialog" aria-modal="true">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<!-- ===================== SOM E MÚSICA ===================== -->
+<div id="painelSom" class="painel-som escondido" role="dialog" aria-label="Som e música">
+  <div class="painel-som-box">
+    <h3>🎚️ Som e música</h3>
+    <div class="linha-som">
+      <label class="chave"><input type="checkbox" id="chkMusica"><span></span></label>
+      <div class="som-info"><b>🎵 Música de fundo</b>
+        <div class="som-vol"><input type="range" id="volMusica" min="0" max="100" step="5" aria-label="Volume da música"><output id="txtVolMusica">40%</output></div>
+      </div>
+    </div>
+    <div class="linha-som">
+      <label class="chave"><input type="checkbox" id="chkEfeitos"><span></span></label>
+      <div class="som-info"><b>🔔 Efeitos sonoros</b>
+        <div class="som-vol"><input type="range" id="volEfeitos" min="0" max="100" step="5" aria-label="Volume dos efeitos"><output id="txtVolEfeitos">80%</output></div>
+      </div>
+    </div>
+    <div class="linha-som">
+      <label class="chave"><input type="checkbox" id="chkVibrar"><span></span></label>
+      <div class="som-info"><b>📳 Vibração no celular</b><small class="som-obs">Nos combos grandes, explosões e quando a mensagem se espalha.</small></div>
+    </div>
+    <div class="painel-som-botoes">
+      <button class="btn" id="btnMudoPainel">🔇 Desligar todo o som</button>
+      <button class="btn btn-amarelo" id="btnFecharPainelSom">Pronto</button>
+    </div>
+  </div>
+</div>
+
+<div id="particulas" class="particulas"></div>
+
+<script src="config-game.js"></script>
+<script src="../album-data.js"></script>
+<script src="perguntas-game.js"></script>
+<script src="explicacoes.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
