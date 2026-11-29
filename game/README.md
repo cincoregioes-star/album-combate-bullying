@@ -13,7 +13,7 @@ Game do álbum **Combate ao Bullying e ao Cyberbullying** (pasta `game/`). Usa a
   - **celular com mensagem ofensiva 📱**: se o aluno não desligar nenhum na jogada, ele "viraliza" e contamina uma peça vizinha.
 - **Peças especiais** (sempre brilhando): foguete (4 em linha), bomba (L ou T), **X** (4 em quadrado ou quadrado + 1: limpa as duas diagonais) e arco-íris (5 em linha). Câmera lenta nos combos, frases empilhadas, estrelas e jogadas bônus.
 - **Blocos de palavras que ferem** 🧱 (apelido, deboche, ameaça…): quebram com 3 combinações ao lado.
-- **Barreiras cor-de-rosa** 🎀 (medo, silêncio, vergonha…): fixas no tabuleiro, ficam mais finas a cada combinação ao lado; quando somem, as peças descem para o espaço aberto.
+- **Barreiras** 🎀 (faixas escuras com medo, silêncio, vergonha…): fixas no tabuleiro; cada combinação ao lado quebra um bloco da ponta da faixa, que encurta até sumir; as peças descem para o espaço aberto.
 - **Painel de evolução da fase**: objetivos com o que falta e barra de progresso.
 - **Menu ⚙️ na fase**: música, efeitos, vibração, velocidade (1x, 2x, 5x), volume, pausa, como jogar e sair (com confirmação Sim/Não).
 - **Situação-problema** no fim de cada fase, com **explicação** depois da resposta (certa ou errada). As perguntas erradas voltam com mais frequência.

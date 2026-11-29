@@ -578,20 +578,27 @@ function renderBarreiras() {
     el.className = `barreira hp${b.hp} ${ori}` + (e ? " liga-e" : "") + (d ? " liga-d" : "") + (cima ? " liga-c" : "") + (baixo ? " liga-b" : "");
   }
 }
-function danificarBarreira(i) {
-  const b = G.bar[i]; if (!b) return 0;
-  b.hp--;
-  const el = document.querySelector(`#camadaBarreiras [data-b="${i}"]`);
+/* Faixa = blocos de barreira ligados entre si. Uma combinação ao lado da faixa
+   quebra o bloco da PONTA mais próximo; a faixa vai encurtando até desaparecer. */
+function faixaDe(i) {
+  const vistos = new Set([i]), fila = [i];
+  while (fila.length) { const x = fila.pop(); vizinhos(x).forEach(v => { if (G.bar[v] && !vistos.has(v)) { vistos.add(v); fila.push(v); } }); }
+  return [...vistos];
+}
+function quebrarPontaBarreira(faixa, perto) {
+  const naFaixa = new Set(faixa);
+  const grau = x => vizinhos(x).filter(v => naFaixa.has(v)).length;
+  let pontas = faixa.filter(x => grau(x) <= 1);
+  if (!pontas.length) pontas = faixa;
+  const dist = x => Math.abs(rowOf(x) - rowOf(perto)) + Math.abs(colOf(x) - colOf(perto));
+  const alvo = pontas.reduce((m, x) => dist(x) < dist(m) ? x : m);
+  const el = document.querySelector(`#camadaBarreiras [data-b="${alvo}"]`);
   if (el) { el.classList.remove("bate"); void el.offsetWidth; el.classList.add("bate"); }
   SOM.ofensa();
-  if (b.hp <= 0) {
-    G.bar[i] = null; G.ativo[i] = true; G.barreirasQuebradas++;
-    const p = centroCasa(i); particulas(p.x, p.y, "🎀", 4);
-    renderBarreiras();
-    return 90;
-  }
-  renderBarreiras();
-  return 30;
+  G.bar[alvo] = null; G.ativo[alvo] = true; G.barreirasQuebradas++;
+  const p = centroCasa(alvo); particulas(p.x, p.y, "💥", 5);
+  setTimeout(renderBarreiras, 120);
+  return 90;
 }
 function elDe(i) { const it = G.grade[i]; return it ? els.get(it.id) : null; }
 function centroCasa(i) {
@@ -628,7 +635,7 @@ function textoObjetivo(o, F) {
   if (o.t === "ofensa") return `Desfaça ${F ? F.ofensas : G.ofensasTotal} nuvens de ofensa 💢`;
   if (o.t === "celular") return `Desligue todos os celulares com mensagem ofensiva 📱 (eles se espalham!)`;
   if (o.t === "bloco") return `Quebre ${F ? F.blocos : G.blocosTotal} blocos de palavras que ferem 🧱 (3 combinações ao lado de cada um)`;
-  if (o.t === "barreira") return `Derrube ${F ? contarBarreira(F) : G.barreirasTotal} barreiras 🎀 (combine peças ao lado delas)`;
+  if (o.t === "barreira") return `Derrube ${F ? contarBarreira(F) : G.barreirasTotal} blocos das barreiras 🎀 (cada combinação ao lado quebra a ponta da faixa)`;
   return `Quebre ${F ? F.correntes : G.correntesTotal} correntes do silêncio ⛓️`;
 }
 function progressoObjetivos() {
@@ -828,8 +835,9 @@ async function limpar(inicial, { protegidos = new Set(), adjacentes = [], combo 
   adjacentes.forEach(i => vizinhos(i).forEach(j => { const x = G.grade[j]; if ((x && (x.k === "ofensa" || x.k === "celular" || x.k === "bloco")) || G.bar[j]) alvo.add(j); }));
 
   let ganho = 0, removidos = [];
+  const batidasBarreira = [];
   alvo.forEach(i => {
-    if (G.bar[i] && !protegidos.has(i)) { ganho += danificarBarreira(i) * combo; return; }
+    if (G.bar[i] && !protegidos.has(i)) { batidasBarreira.push(i); return; }
     const it = G.grade[i]; if (!it || protegidos.has(i)) return;
     const el = els.get(it.id), p = centroCasa(i);
     if (it.k === "celular") {
@@ -848,6 +856,15 @@ async function limpar(inicial, { protegidos = new Set(), adjacentes = [], combo 
       G.coletas[it.tipo]++; ganho += (it.esp ? 40 : 10) * combo; removidos.push(i);
       if (Math.random() < 0.5) particulas(p.x, p.y, it.esp === "arco" ? "🌈" : PECAS[it.tipo].ico, 3);
     }
+  });
+  // barreiras: cada combinação quebra UM bloco da ponta de cada faixa atingida
+  const faixasFeitas = new Set();
+  batidasBarreira.forEach(i => {
+    if (!G.bar[i]) return;
+    const faixa = faixaDe(i), chave = Math.min(...faixa);
+    if (faixasFeitas.has(chave)) return;
+    faixasFeitas.add(chave);
+    ganho += quebrarPontaBarreira(faixa, i) * combo;
   });
   removidos.forEach(i => { const el = elDe(i); if (el) el.classList.add("pop"); });
   G.pontos += ganho;
@@ -1699,7 +1716,7 @@ function comoJogar() {
       <li><span>✨</span>Troque <b>duas especiais</b> entre si para um efeito gigante.</li>
       <li><span>💢</span><b>Nuvens de ofensa</b> somem quando você faz combinações ao lado delas. Algumas precisam de mais de um golpe.</li>
       <li><span>🧱</span><b>Blocos de palavras que ferem</b> quebram com 3 combinações ao lado deles.</li>
-      <li><span>🎀</span><b>Barreiras cor-de-rosa</b> (medo, silêncio, vergonha) ficam mais finas a cada combinação ao lado. Quando somem, as peças descem para o espaço aberto.</li>
+      <li><span>🎀</span><b>Barreiras</b> (medo, silêncio, vergonha…): cada combinação ao lado da faixa quebra um bloco da ponta. A faixa encurta até sumir, e as peças descem para o espaço aberto.</li>
       <li><span>⛓️</span>A <b>corrente do silêncio</b> prende uma peça: combine-a para libertá-la.</li>
       <li><span>📱</span>O <b>celular com mensagem ofensiva</b> se espalha: se você não desligar nenhum na jogada, ele contamina uma peça vizinha. Combine peças ao lado dele!</li>
       <li><span>🖼️</span>Cada objetivo cumprido revela parte da <b>figurinha</b>. Ao vencer, ela entra na sua coleção.</li>
@@ -2000,7 +2017,7 @@ function falarMascote(texto, humor = "feliz") {
 }
 function dicaInicialMascote() {
   const o = G.F.obj;
-  if (o.some(x => x.t === "barreira")) return "As barreiras 🎀 do medo e do silêncio diminuem a cada combinação ao lado delas. Derrube todas!";
+  if (o.some(x => x.t === "barreira")) return "Cada combinação ao lado de uma barreira 🎀 quebra um bloco da ponta. A faixa encurta até sumir!";
   if (o.some(x => x.t === "bloco")) return "Cada bloco 🧱 com palavra que fere quebra com 3 combinações ao lado dele.";
   if (o.some(x => x.t === "celular")) return "Os celulares 📱 espalham ofensas a cada jogada! Combine peças ao lado deles para desligar.";
   if (o.some(x => x.t === "corrente")) return "Peças presas ⛓️ não se movem. Combine-as com outras iguais para quebrar o silêncio!";

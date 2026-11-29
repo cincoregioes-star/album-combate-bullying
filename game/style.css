@@ -689,22 +689,22 @@ body.camera-lenta .particula{animation-duration:1.1s}
 /* ============ Barreiras cor-de-rosa com palavras ============ */
 .barreiras{position:absolute;inset:0;pointer-events:none;z-index:2}
 .barreira{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transform:translate(calc(var(--c)*100%),calc(var(--r)*100%));display:grid;place-items:center;transition:opacity .35s}
-.bar-fita{position:relative;display:grid;place-items:center;background:repeating-linear-gradient(90deg,#f9a8d4 0 10%,#ec4899 10% 20%);box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -4px 0 rgba(131,24,67,.45),0 3px 8px rgba(0,0,0,.35);border:2px solid #9d174d;border-radius:12px;transition:width .35s,height .35s}
+.bar-fita{position:relative;display:grid;place-items:center;background:repeating-linear-gradient(90deg,#831843 0 10%,#5b0f30 10% 20%);box-shadow:inset 0 3px 0 rgba(255,255,255,.18),inset 0 -4px 0 rgba(0,0,0,.45),0 3px 8px rgba(0,0,0,.45);border:2px solid #3b0a1f;border-radius:12px;transition:width .35s,height .35s}
 .barreira.horiz .bar-fita{width:100%;height:var(--esp)}
-.barreira.vert .bar-fita{height:100%;width:var(--esp);background:repeating-linear-gradient(0deg,#f9a8d4 0 10%,#ec4899 10% 20%)}
+.barreira.vert .bar-fita{height:100%;width:var(--esp);background:repeating-linear-gradient(0deg,#831843 0 10%,#5b0f30 10% 20%)}
 .barreira.solta .bar-fita{width:var(--esp);height:var(--esp)}
-.barreira.hp3{--esp:90%}.barreira.hp2{--esp:68%}.barreira.hp1{--esp:46%}
+.barreira{--esp:84%}
 .barreira.liga-e .bar-fita{border-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
 .barreira.liga-d .bar-fita{border-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
 .barreira.liga-c .bar-fita{border-top:0;border-top-left-radius:0;border-top-right-radius:0}
 .barreira.liga-b .bar-fita{border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .barreira.horiz.liga-c .bar-fita,.barreira.horiz.liga-b .bar-fita{height:100%}
-.bar-fita b{font-weight:900;color:#fff;text-shadow:0 1px 0 #831843,0 0 3px #831843;font-size:calc(var(--tam,400px) / 8 * .155);max-width:96%;overflow:hidden;line-height:1;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
+.bar-fita b{font-weight:900;color:#fff;text-shadow:0 1px 0 #000,0 0 3px rgba(0,0,0,.8);font-size:calc(var(--tam,400px) / 8 * .155);max-width:96%;overflow:hidden;line-height:1;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
 .barreira.vert .bar-fita b{writing-mode:vertical-rl;transform:rotate(180deg)}
-.barreira.hp1 .bar-fita b{font-size:calc(var(--tam,400px) / 8 * .14)}
 .barreira.bate .bar-fita{animation:barBate .3s}
 @keyframes barBate{40%{filter:brightness(1.6);transform:scale(.92)}}
-.barreira.some{opacity:0}
+.barreira.some{opacity:0;transform:translate(calc(var(--c)*100%),calc(var(--r)*100%)) scale(.3)}
+.barreira{transition:opacity .3s,transform .3s}
 .mira-coluna{height:100%;width:12.5%;top:0;left:calc(var(--c) * 12.5%)}
 
 /* ============ Painel de evolução da fase ============ */
