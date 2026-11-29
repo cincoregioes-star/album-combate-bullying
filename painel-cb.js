@@ -39,7 +39,8 @@
         <div class="cbp-codigo">${esc(codigo())}</div>
         <p><b>${esc(inf.escola)}</b><br>Turma ${esc(inf.turma)} · nº ${esc(inf.numero)}</p>
         <p class="dx13-priv">Seu progresso no álbum é enviado ao professor quando o celular tem internet. Seu nome não é enviado.</p>
-        <button class="btn" onclick="fecharModal()">Fechar</button></div>`);
+        <button class="btn" onclick="fecharModal()">Fechar</button>
+        <button class="btn cbp-trocar" style="margin-top:8px;background:transparent;border:1px solid currentColor;opacity:.85" onclick="window.cbpTrocarCodigo()">Trocar código</button></div>`);
       return;
     }
     modal(`<div class="dx13-card cbp-card"><h2>Código do aluno</h2>
@@ -50,6 +51,12 @@
       <p class="dx13-priv">Não digite seu nome. O código serve só para o professor acompanhar quantas figurinhas e simulados você já fez.</p></div>`);
     setTimeout(() => { const c = document.getElementById('cbpCampo'); if(c){ if(!c.value && codigoDaUrl()) c.value = codigoDaUrl(); c.focus(); c.addEventListener('keydown', e => { if(e.key === 'Enter') window.cbpVincular(); }); } }, 50);
   }
+
+  function esquecerCodigo(){ localStorage.removeItem(K_COD); localStorage.removeItem(K_INFO); localStorage.removeItem(K_ULT); atualizarBotoes(); }
+  window.cbpTrocarCodigo = function(){
+    if(!confirm('Tirar o código deste aparelho? O álbum continua salvo; depois é só digitar o código novo.')) return;
+    esquecerCodigo(); abrirCodigo();
+  };
 
   window.cbpVincular = async function(){
     const campo = document.getElementById('cbpCampo'), msg = document.getElementById('cbpMsg'), btn = document.getElementById('cbpBtn');
@@ -89,6 +96,7 @@
     try{
       const r = await rpc('cbp_aluno_progresso', { p_codigo: codigo(), p_device: device(), p_figurinhas: p.figurinhas, p_simulados: p.simulados, p_pacotes: p.pacotes });
       if(r && r.ok) localStorage.setItem(K_ULT, assinatura);
+      else if(r && r.ok === false) esquecerCodigo(); // código que não existe mais no painel (ou é de outro aparelho): libera para digitar um novo
     }catch(e){}
     enviando = false;
   }
