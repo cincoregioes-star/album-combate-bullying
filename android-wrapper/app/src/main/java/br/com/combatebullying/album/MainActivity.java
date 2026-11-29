@@ -52,7 +52,29 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient());
+        // Ao girar o celular a tela não é recriada (android:configChanges no manifesto);
+        // se o Android recriar mesmo assim, volta para a página em que o aluno estava.
+        if (savedInstanceState != null && webView.restoreState(savedInstanceState) != null) return;
         webView.loadUrl(START_URL);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (webView != null) webView.saveState(outState);
+    }
+
+    // Ao sair do app (botão início, ligação, tela apagada) a música e os sons param.
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (webView != null) webView.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) webView.onResume();
     }
 
     @Override

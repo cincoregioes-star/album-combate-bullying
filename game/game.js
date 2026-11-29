@@ -370,7 +370,7 @@ function criaTrinca(i, t) {
 /* ---------- Tamanho do tabuleiro ----------
    No computador, o tabuleiro é medido para caber inteiro na altura da janela
    (descontando o placar de cima), em qualquer tela de notebook. */
-const LAYOUT_CELULAR = "(max-width:860px), (orientation:portrait) and (max-width:1100px)";
+const LAYOUT_CELULAR = "(orientation:portrait) and (max-width:1100px), (max-width:560px)";
 function ajustarTabuleiro() {
   const tab = $("tabuleiro");
   if (!tab || !$("telaJogo").classList.contains("ativa")) return;
@@ -378,13 +378,15 @@ function ajustarTabuleiro() {
   const jogo = document.querySelector(".jogo"), cs = getComputedStyle(jogo);
   const padV = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), padH = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   const hud = document.querySelector(".hud").offsetHeight;
-  const lados = innerWidth >= 1100 ? 2 * 220 : 2 * 200;
+  const curto = innerHeight < 560; // celular deitado
+  const lados = curto ? 130 + 150 : innerWidth >= 1100 ? 2 * 220 : 2 * 200;
   const altura = innerHeight - padV - hud - 10;
   const largura = innerWidth - padH - lados - 2 * parseFloat(cs.columnGap || 18);
-  const tam = Math.max(240, Math.floor(Math.min(altura, largura, 720) * 0.965)); // folga para o zoom da câmera lenta
+  const tam = Math.max(180, Math.floor(Math.min(altura, largura, 720) * 0.965)); // folga para o zoom da câmera lenta
   tab.style.setProperty("--tam", tam + "px");
 }
 addEventListener("resize", () => ajustarTabuleiro());
+addEventListener("orientationchange", () => setTimeout(ajustarTabuleiro, 250));
 
 /* ---------- Desenho ---------- */
 function montarTabuleiro() {
@@ -1982,6 +1984,11 @@ function ligar() {
   });
   const iniciarMusica = () => { if (save.musica && !save.mudo && save.volMusica > 0 && $("musica").paused) $("musica").play().catch(() => {}); };
   document.addEventListener("pointerdown", iniciarMusica, { once: true });
+  document.addEventListener("visibilitychange", () => {
+    const m = $("musica");
+    if (document.hidden) { m.pause(); if (ac && ac.state === "running") ac.suspend(); }
+    else { if (ac && ac.state === "suspended") ac.resume(); if (save.musica && !save.mudo && save.volMusica > 0) m.play().catch(() => {}); }
+  });
   document.addEventListener("keydown", iniciarMusica, { once: true });
   instalarEntrada();
 }

@@ -25,7 +25,8 @@ Game do álbum **Combate ao Bullying e ao Cyberbullying** (pasta `game/`). Usa a
 - **Cenário ilustrado** para cada página (sala de aula, pátio, redes sociais, biblioteca, quadra e praça da paz).
 - **Sons:** música de fundo, efeitos do game original, sons de combo, de reforço, de fogos e de resposta certa/errada. Painel com volume da música, volume dos efeitos, vibração no celular e botão para desligar todo o som.
 - **Certificado de Embaixador(a) do Respeito** ao concluir as 18 fases.
-- **Funciona sem internet** junto com o álbum (o `service-worker.js` do álbum guarda os arquivos do game).
+- **Funciona sem internet** junto com o álbum (no site, pelo `service-worker.js` do álbum; no app Android, os arquivos vêm dentro do aplicativo).
+- **Celular em pé ou deitado:** em pé, as partes ficam empilhadas; deitado, o game usa 3 colunas compactas com o tabuleiro inteiro na tela.
 
 ## Arquivos
 | Arquivo | O que é |
@@ -35,16 +36,16 @@ Game do álbum **Combate ao Bullying e ao Cyberbullying** (pasta `game/`). Usa a
 | `game.js` | Motor do jogo, fases, mascote, cenários, desafio do dia e área do professor |
 | `config-game.js` | Liga o game ao álbum (caminho das figurinhas e do logo) e guarda a configuração opcional do painel dos professores |
 | `perguntas-game.js` | As mesmas perguntas do álbum com alternativas equilibradas (as erradas têm tamanho e estilo parecidos com a certa) |
-| `explicacoes.js` | Explicação de cada situação-problema, na mesma ordem das perguntas de `data.js` |
+| `explicacoes.js` | Explicação de cada situação-problema, na mesma ordem das perguntas de `perguntas-game.js` |
 | `audio/` | `fundo.mp3` (música), `acerto.mp3`, `click.mp3`, `ofensa.mp3`, `bomba.mp3`, `combo-medio.mp3`, `combo-grande.mp3`, `reforco.mp3`, `fogos.mp3`, `resposta-certa.mp3`, `resposta-errada.mp3` |
 
 ## Como editar
 - **Fases** (jogadas, objetivos, obstáculos, formato do tabuleiro e mini-história): lista `FASES` no início de `game.js`.
 - **Perguntas do game:** `perguntas-game.js` (a certa é sempre a primeira da lista; o game embaralha). A explicação fica na mesma posição em `explicacoes.js`.
-- **Depois de publicar uma atualização**, aumente o número de `CACHE` no `service-worker.js` da raiz do álbum, para os aparelhos baixarem a versão nova.
+- **Depois de publicar uma atualização**, aumente o número de `CACHE` no `service-worker.js` da raiz do álbum. O app Android é gerado sozinho pelo GitHub a cada envio (aba Actions) e publicado em Releases.
 
 ## Painel dos professores (opcional)
 Em `config-game.js`, preencha `CB_GAME_SUPABASE` com a mesma `url` e chave pública do `supabase-config.js` para registrar as fases vencidas no painel.
 
 ## Sobre os dados
-O progresso do game, os acertos e a senha do professor ficam salvos **no navegador do aparelho** (não há servidor). Em computadores compartilhados, use um perfil de navegador por aluno ou zere o progresso pela área do professor entre um aluno e outro.
+O progresso, os acertos e a senha do professor ficam salvos **no navegador do aparelho** (não há servidor). Em computadores compartilhados, use um perfil de navegador por aluno ou zere o progresso pela área do professor entre um aluno e outro.

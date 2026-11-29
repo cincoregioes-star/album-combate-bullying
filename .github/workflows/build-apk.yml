@@ -68,8 +68,11 @@ jobs:
           node --check simulados-v13.js
           node --check ux-mobile-fix-v20.js
           node --check student-ui-v22.js
-          node --check game/script.js
-          node --check game/game-v13.js
+          node --check game/game.js
+          node --check game/config-game.js
+          node --check game/perguntas-game.js
+          node --check game/explicacoes.js
+          test -f game/index.html && test -f game/style.css && test -f game/audio/fundo.mp3
       - name: Build signed release APK
         working-directory: android-wrapper
         run: gradle :app:assembleRelease

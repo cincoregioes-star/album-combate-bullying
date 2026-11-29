@@ -348,7 +348,9 @@
 
   function configurarPWA(){
     if(!document.querySelector('link[rel="manifest"]')){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l)}
-    if('serviceWorker'in navigator) navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+    // No app Android os arquivos já vêm dentro do aplicativo: o service worker não é usado (e um antigo é removido).
+    const noApp=location.hostname==='appassets.androidplatform.net';
+    if('serviceWorker'in navigator){ if(noApp) navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{}); else navigator.serviceWorker.register('service-worker.js').catch(()=>{}); }
     window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
   }
 

@@ -451,7 +451,7 @@ body.camera-lenta .particula{animation-duration:1.1s}
 .btn.perigo{background:#b91c1c;border-color:#fca5a5}
 .som-obs{display:block;color:var(--suave);font-size:12px}
 
-@media (max-width:860px), (orientation:portrait) and (max-width:1100px){
+@media (orientation:portrait) and (max-width:1100px), (max-width:560px){
   .mapa-extras{grid-template-columns:1fr}
   .mundo-fases{grid-template-columns:1fr}
   .mascote-jogo{order:-1;padding:6px 8px}
@@ -539,7 +539,7 @@ body.camera-lenta .particula{animation-duration:1.1s}
 .degrau.agora .dg-n{color:#fdba74}
 .degrau-bau .dg-premio{font-size:26px;background:linear-gradient(135deg,#7c3aed,#c026d3);border-color:#e9d5ff}
 .res-prox{margin:4px 0 0;font-size:14px}
-@media (max-width:860px), (orientation:portrait) and (max-width:1100px){
+@media (orientation:portrait) and (max-width:1100px), (max-width:560px){
   .boosters{grid-template-columns:repeat(4,1fr)}
   .mapa-extras{grid-template-columns:1fr}
   .resultado{grid-template-columns:1fr}
@@ -566,7 +566,7 @@ body.camera-lenta .particula{animation-duration:1.1s}
   .jogo{grid-template-columns:200px auto 200px;gap:12px;padding:10px}
   .tabuleiro{--tam:min(calc(100dvh - 120px), calc(100vw - 440px))}
 }
-@media (max-width:860px), (orientation:portrait) and (max-width:1100px){
+@media (orientation:portrait) and (max-width:1100px), (max-width:560px){
   #telaJogo.ativa{height:auto;min-height:100dvh;overflow:visible}
   .jogo{display:flex;flex-direction:column;gap:8px;padding:8px 8px 14px;height:auto}
   .jogo-esq{order:1;flex-direction:row;height:auto;width:100%;align-items:stretch}
@@ -604,7 +604,7 @@ body.camera-lenta .particula{animation-duration:1.1s}
   .mundo-fases{grid-template-columns:1fr}
   .barra-topo h2{font-size:18px}
 }
-@media (min-width:861px) and (orientation:landscape){
+@media (orientation:landscape) and (min-width:561px){
   .tabuleiro .peca .ico{font-size:calc(var(--tam) / 8 * .5)}
 }
 
@@ -619,4 +619,44 @@ body.camera-lenta .particula{animation-duration:1.1s}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important;transition-duration:.05s!important}
+}
+
+/* ---------- Celular deitado (tela baixa): 3 colunas compactas ---------- */
+@media (orientation:landscape) and (max-height:560px) and (min-width:561px){
+  #telaJogo.ativa{height:100vh;height:100dvh;overflow:hidden}
+  .jogo{grid-template-columns:minmax(130px,1fr) auto minmax(150px,1fr);gap:8px;padding:6px 8px}
+  .jogo-lado{gap:6px}
+  .jogo-titulo{padding:4px 8px;border-radius:12px}
+  .jogo-titulo b{font-size:14px}
+  .jogo-titulo span{font-size:12px;line-height:1.2}
+  .figurinha-box{padding:6px;gap:4px;border-radius:12px}
+  .figurinha-topo{font-size:12px}
+  .fig-mascara i{font-size:11px}
+  #figPorcento{font-size:11px}
+  .jogo-centro{gap:5px}
+  .hud{gap:5px}
+  .hud-item{padding:2px 8px;min-width:58px;border-radius:12px}
+  .hud-item small{font-size:10px}
+  .hud-item b{font-size:19px}
+  .estrelas-barra{margin-top:3px;height:6px}
+  .obj{min-width:44px;padding:2px 6px;border-radius:12px}
+  .obj-ico{font-size:17px}
+  .obj-n{font-size:15px}
+  .tabuleiro{border-radius:12px}
+  .casas,.pecas{border-radius:12px}
+  .mascote-jogo{padding:4px 6px;border-radius:12px;gap:6px}
+  .mascote-jogo .mascote-corpo{width:36px;height:40px}
+  .mascote-jogo .balao{font-size:11px;padding:4px 7px;min-height:0;border-radius:10px;line-height:1.25}
+  .boosters{grid-template-columns:1fr 1fr;gap:5px}
+  .booster{grid-template-columns:1fr;justify-items:center;padding:4px 2px;gap:0;position:relative;border-radius:12px}
+  .booster span{font-size:20px}
+  .booster small{font-size:10px}
+  .booster b{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;font-size:11px}
+  .status-booster{display:none;font-size:11px;padding:4px}
+  .status-booster.mirando{display:block}
+  .jogo-acoes{gap:4px}
+  .jogo-acoes .btn-mini{padding:4px 6px;font-size:12px}
+  .mensagem-combo .msg{font-size:clamp(18px,5vh,28px)}
+  .modal-box{padding:14px;max-height:94vh}
+  .modal-box h2{font-size:22px}
 }
