@@ -208,9 +208,35 @@ const SOM = {
   derrota: () => [392, 330, 262].forEach((f, i) => tom(f, 0.3, "sine", 0.15, i * 0.16)),
   estrela: i => tom(880 + i * 220, 0.25, "triangle", 0.18)
 };
+/* ---------- Música de fundo: toca SÓ durante a fase ----------
+   Começa (do início) quando a fase começa, para quando a fase termina (vitória ou derrota),
+   fica em silêncio no menu, no mapa, na apresentação da fase e nas telas entre fases. */
+let musicaFade = null;
+const musicaPermitida = () => save.musica && !save.mudo && save.volMusica > 0;
+const dentroDaFase = () => !!(G && !G.terminou && !G.pausado && $("telaJogo").classList.contains("ativa") && !document.hidden);
+function fadeMusica(alvo, ms, fim) {
+  const m = $("musica"); clearInterval(musicaFade);
+  const ini = m.volume, passos = Math.max(1, Math.round(ms / 50)); let k = 0;
+  musicaFade = setInterval(() => { k++; m.volume = Math.max(0, Math.min(1, ini + (alvo - ini) * k / passos)); if (k >= passos) { clearInterval(musicaFade); if (fim) fim(); } }, 50);
+}
+function tocarMusicaFase(doInicio = true) {
+  const m = $("musica");
+  if (!musicaPermitida() || !dentroDaFase()) return;
+  if (doInicio) { try { m.currentTime = 0; } catch (e) {} }
+  m.volume = 0;
+  const p = m.play(); if (p && p.catch) p.catch(() => {});
+  fadeMusica(save.volMusica, 900);
+}
+function pararMusica(suave = true) {
+  const m = $("musica");
+  if (m.paused) { clearInterval(musicaFade); return; }
+  if (!suave) { clearInterval(musicaFade); m.pause(); return; }
+  fadeMusica(0, 700, () => m.pause());
+}
 function atualizarMusica() {
-  const m = $("musica"); m.volume = save.volMusica;
-  if (save.musica && !save.mudo && save.volMusica > 0) { m.play().catch(() => {}); } else m.pause();
+  const m = $("musica");
+  if (musicaPermitida() && dentroDaFase()) { if (m.paused) tocarMusicaFase(false); else { clearInterval(musicaFade); m.volume = save.volMusica; } }
+  else pararMusica(false);
   const tudoMudo = save.mudo || (!save.som && !save.musica);
   ["btnMudoInicio", "btnMudoJogo"].forEach(id => { $(id).classList.toggle("desligado", tudoMudo); });
   $("btnMudoJogo").textContent = tudoMudo ? "🔇" : "🔊";
@@ -238,7 +264,7 @@ function irPara(id) {
   if (id === "telaMapa") montarMapa();
   if (id === "telaColecao") montarColecao();
   if (id === "telaInicio") atualizarInicio();
-  if (id !== "telaJogo") pararDica();
+  if (id !== "telaJogo") { pararDica(); pararMusica(); }
   window.scrollTo(0, 0);
 }
 
@@ -248,7 +274,10 @@ function abrirModal(html, classe = "") {
   $("modalBox").innerHTML = html;
   $("modal").classList.remove("escondido");
 }
-function fecharModal() { $("modal").classList.add("escondido"); }
+function fecharModal() {
+  $("modal").classList.add("escondido");
+  if (G && G.pausado) { G.pausado = false; tocarMusicaFase(false); } // saiu da pausa: a música volta
+}
 
 /* ---------------- Partículas e mensagens ---------------- */
 function particulas(x, y, ico, qtd = 6) {
@@ -315,6 +344,7 @@ function iniciarFase(n, Fx) {
   irPara("telaJogo");
   ajustarTabuleiro(); requestAnimationFrame(ajustarTabuleiro);
   definirCenario(F.pag);
+  tocarMusicaFase(true);
   falarMascote(dicaInicialMascote(), "feliz");
   agendarDica();
 }
@@ -1065,7 +1095,7 @@ function instalarEntrada() {
    VITÓRIA, DERROTA E PERGUNTAS
    ============================================================ */
 async function vencer() {
-  G.terminou = true; pararDica();
+  G.terminou = true; pararDica(); pararMusica();
   mensagemCombo("Objetivos cumpridos!");
   falarMascote(G.diario ? "Desafio do dia concluído! Volte amanhã para outro." : "Missão cumprida! Você espalhou respeito!", "festa");
   SOM.vitoria(); vibrar([80, 60, 80, 60, 160]);
@@ -1198,7 +1228,7 @@ function depoisDaPergunta(certo, premio) {
 }
 
 function perder() {
-  G.terminou = true; pararDica(); SOM.derrota();
+  G.terminou = true; pararDica(); pararMusica(); SOM.derrota();
   falarMascote("Quase! Tente de novo, você consegue.", "triste");
   const faltam = G.F.obj.filter(o => feitoObj(o) < alvoObj(o)).map(o => `<li>${nomeObj(o)}: faltam ${alvoObj(o) - feitoObj(o)}</li>`).join("");
   abrirModal(`
@@ -1215,7 +1245,7 @@ function perder() {
   if ($("mMais")) $("mMais").onclick = () => {
     G.bonusPergunta = true;
     perguntar(G.F.pag, certo => {
-      if (certo) { fecharModal(); G.jogadas += 5; G.extra = (G.extra || 0) + 5; G.terminou = false; atualizarHud(); mensagemCombo("+5 jogadas!"); falarMascote("Boa! Mais 5 jogadas. Vamos lá!", "feliz"); agendarDica(); }
+      if (certo) { fecharModal(); G.jogadas += 5; G.extra = (G.extra || 0) + 5; G.terminou = false; tocarMusicaFase(false); atualizarHud(); mensagemCombo("+5 jogadas!"); falarMascote("Boa! Mais 5 jogadas. Vamos lá!", "feliz"); agendarDica(); }
       else perder();
     });
   };
@@ -1513,6 +1543,7 @@ function creditos() {
 
 function pausa() {
   if (!G || G.ocupado) return;
+  G.pausado = true; pararMusica();
   abrirModal(`
     <h2>Pausa</h2>
     <p><b>${nomeFase()} — ${esc(G.F.nome)}</b></p>
@@ -1982,14 +2013,15 @@ function ligar() {
     if (e.key === "Escape" && G && G.booster && $("modal").classList.contains("escondido")) { cancelarBooster(); return; }
     if (e.key === "Escape") { if (!$("modal").classList.contains("escondido")) { if (!$("modalBox").querySelector(".alt, #mPergunta, #mMais, #mProx, #mDeNovo, #mRepetir, #recResgatar, #mBauSeq")) fecharModal(); } else if ($("telaJogo").classList.contains("ativa")) pausa(); }
   });
-  const iniciarMusica = () => { if (save.musica && !save.mudo && save.volMusica > 0 && $("musica").paused) $("musica").play().catch(() => {}); };
-  document.addEventListener("pointerdown", iniciarMusica, { once: true });
+  // se o navegador bloqueou a música no começo da fase, ela começa no primeiro toque dentro da fase
+  const iniciarMusica = () => { if ($("musica").paused && dentroDaFase()) tocarMusicaFase(false); };
+  document.addEventListener("pointerdown", iniciarMusica);
   document.addEventListener("visibilitychange", () => {
     const m = $("musica");
     if (document.hidden) { m.pause(); if (ac && ac.state === "running") ac.suspend(); }
-    else { if (ac && ac.state === "suspended") ac.resume(); if (save.musica && !save.mudo && save.volMusica > 0) m.play().catch(() => {}); }
+    else { if (ac && ac.state === "suspended") ac.resume(); if (dentroDaFase()) tocarMusicaFase(false); }
   });
-  document.addEventListener("keydown", iniciarMusica, { once: true });
+  document.addEventListener("keydown", iniciarMusica);
   instalarEntrada();
 }
 
