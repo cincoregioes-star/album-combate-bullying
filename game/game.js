@@ -219,6 +219,7 @@ function aplicarVelocidade() {
   document.documentElement.style.setProperty("--vel", VEL);
 }
 const wait = ms => new Promise(r => setTimeout(r, ms * VEL * LENTO));
+const dormir = ms => new Promise(r => setTimeout(r, ms)); // espera "crua" (já calculada com VEL e LENTO)
 /* Câmera lenta nos combos: tudo fica ~60% mais lento, sem exagero */
 function cameraLenta(ligar) {
   LENTO = ligar ? 1.6 : 1;
@@ -416,6 +417,7 @@ function fecharModal() {
 /* ---------------- Partículas e mensagens ---------------- */
 function particulas(x, y, ico, qtd = 6) {
   const box = $("particulas");
+  if (box.childElementCount > 45) return; // no celular, partículas demais deixam o jogo pesado
   for (let i = 0; i < qtd; i++) {
     const p = document.createElement("span"); p.className = "particula"; p.textContent = ico;
     const ang = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 60;
@@ -428,13 +430,13 @@ function pontosFlutuantes(x, y, txt) {
   const p = document.createElement("span"); p.className = "pontos-flut"; p.textContent = txt;
   p.style.left = x + "px"; p.style.top = y + "px"; $("particulas").appendChild(p); setTimeout(() => p.remove(), 900 * LENTO * (LENTO > 1 ? 1.1 : 1));
 }
-/* As frases ficam empilhadas (até 3) e cada uma dura 2,8 s, para dar tempo de ler todas */
+/* As frases ficam empilhadas (até 2), meio transparentes, e cada uma dura 2 s */
 function mensagemCombo(txt) {
   const box = $("mensagemCombo");
   const m = document.createElement("div"); m.className = "msg"; m.textContent = txt;
   box.appendChild(m);
-  while (box.children.length > 3) box.firstChild.remove();
-  setTimeout(() => m.remove(), 2800);
+  while (box.children.length > 2) box.firstChild.remove();
+  setTimeout(() => m.remove(), 2000);
 }
 function confete() {
   const box = $("particulas"), cores = ["#facc15", "#f472b6", "#60a5fa", "#4ade80", "#c084fc", "#fb923c"];
@@ -878,6 +880,47 @@ function efeito(i, it) {
   if (it.esp === "arco") { const t = tipoMaisComum(); return G.grade.map((x, j) => x && x.k === "peca" && x.tipo === t ? j : -1).filter(j => j >= 0); }
   return [];
 }
+/* ---------- Disparo em câmera lenta ----------
+   Cada especial dispara de uma vez: os foguetes 🚀 atravessam o tabuleiro de um lado ao outro
+   e as peças estouram quando o foguete passa por elas (a bomba estoura em anéis, o arco-íris peça por peça). */
+const DIRS = { rh: [[0, -1], [0, 1]], rv: [[-1, 0], [1, 0]], x: [[-1, -1], [-1, 1], [1, -1], [1, 1]], bomba: [], bomba2: [], arco: null };
+DIRS.cruz = DIRS.rh.concat(DIRS.rv); DIRS.estrela = DIRS.cruz.concat(DIRS.x);
+const PASSO_FOGUETE = 80; // ms por casa, na velocidade 1x
+function lancarFoguete(i, dr, dc, passo) {
+  let k = 0;
+  for (;;) { const r = rowOf(i) + dr * (k + 1), c = colOf(i) + dc * (k + 1); if (r < 0 || r >= N || c < 0 || c >= N) break; k++; }
+  if (!k) return 0;
+  const a = centroCasa(i), s = $("tabuleiro").getBoundingClientRect().width / N, dur = k * passo;
+  const f = document.createElement("span"); f.className = "foguete-voa"; f.textContent = "🚀";
+  f.style.left = a.x + "px"; f.style.top = a.y + "px"; f.style.fontSize = (s * 0.78) + "px";
+  const ang = Math.atan2(dr, dc) * 180 / Math.PI + 45; // o emoji 🚀 aponta para cima-direita
+  $("particulas").appendChild(f);
+  if (f.animate) f.animate([
+    { transform: `translate(-50%,-50%) rotate(${ang}deg) scale(.6)` },
+    { transform: `translate(calc(-50% + ${dc * s * 0.6}px), calc(-50% + ${dr * s * 0.6}px)) rotate(${ang}deg) scale(1.1)`, offset: Math.min(0.3, 0.6 / k) },
+    { transform: `translate(calc(-50% + ${dc * k * s}px), calc(-50% + ${dr * k * s}px)) rotate(${ang}deg) scale(1)` }
+  ], { duration: dur, easing: "linear", fill: "forwards" });
+  setTimeout(() => f.remove(), dur + 40);
+  return dur;
+}
+async function onda(origem, casas, dirs, ritmo = 1, protegidos = new Set()) {
+  const passo = PASSO_FOGUETE * VEL * LENTO * ritmo;
+  let maior = 0;
+  (dirs || []).forEach(([dr, dc]) => { maior = Math.max(maior, lancarFoguete(origem, dr, dc, passo)); });
+  const dist = j => Math.max(Math.abs(rowOf(j) - rowOf(origem)), Math.abs(colOf(j) - colOf(origem)));
+  const passoArco = Math.min(45, 900 / Math.max(1, casas.length)) * VEL * LENTO * ritmo;
+  casas.forEach((j, n) => {
+    if (protegidos.has(j)) return;
+    const d = dirs ? dist(j) * passo * (dirs.length ? 1 : 1.6) : n * passoArco;
+    maior = Math.max(maior, d);
+    setTimeout(() => {
+      const it = G.grade[j], el = it && els.get(it.id); if (!el) return;
+      if (it.k === "peca" && !it.esp && !it.cor) el.classList.add("pop");
+      else if (it.k !== "peca" || it.cor) { el.classList.remove("bate"); void el.offsetWidth; el.classList.add("bate"); }
+    }, d);
+  });
+  await dormir(maior + 150 * VEL * LENTO * ritmo);
+}
 function animarEfeito(i, esp, mudo = false) {
   const tab = $("tabuleiro");
   const fx = document.createElement("div"); fx.className = "fx fx-" + esp;
@@ -892,14 +935,19 @@ function animarEfeito(i, esp, mudo = false) {
 
 /* Limpa um conjunto de casas, disparando especiais em cadeia.
    protegidos: casas onde nascerá uma peça especial. adjacentes: casas de combinação (dano às ofensas vizinhas). */
-async function limpar(inicial, { protegidos = new Set(), adjacentes = [], combo = 1, disparados = new Set() } = {}) {
+async function limpar(inicial, { protegidos = new Set(), adjacentes = [], combo = 1, disparados = new Set(), ritmo = 1 } = {}) {
   const alvo = new Set(inicial), fila = [...inicial];
+  // as especiais disparam UMA DE CADA VEZ, na ordem em que são atingidas
   while (fila.length) {
-    const i = fila.pop(), it = G.grade[i];
+    const i = fila.shift(), it = G.grade[i];
     if (!it || it.k !== "peca" || !it.esp || it.cor || disparados.has(it.id) || protegidos.has(i)) continue;
     disparados.add(it.id);
+    if (ritmo >= 1 && LENTO === 1) cameraLenta(true);
+    const casas = efeito(i, it);
+    casas.forEach(j => { if (!alvo.has(j)) { alvo.add(j); fila.push(j); } });
+    const el = els.get(it.id); if (el) el.classList.add("pop");
     animarEfeito(i, it.esp);
-    efeito(i, it).forEach(j => { if (!alvo.has(j)) { alvo.add(j); fila.push(j); } });
+    await onda(i, casas, DIRS[it.esp], ritmo, protegidos);
   }
   adjacentes.forEach(i => vizinhos(i).forEach(j => { const x = G.grade[j]; if ((x && (x.k === "ofensa" || x.k === "celular" || x.k === "bloco")) || G.bar[j]) alvo.add(j); }));
 
@@ -959,7 +1007,7 @@ async function cair() {
 }
 
 /* ---------- Ciclo de resolução ---------- */
-async function resolver(ancoras) {
+async function resolver(ancoras, rapido = false) {
   let combo = 1, nivelSom = 0;
   for (;;) {
     const grupos = encontrarGrupos();
@@ -974,7 +1022,7 @@ async function resolver(ancoras) {
     const disparados = new Set();
     criar.forEach(e => { const it = G.grade[e.pos]; if (!(it && it.esp)) protegidos.add(e.pos); });
     SOM.acerto(combo);
-    const { ganho } = await limpar(todas, { protegidos, adjacentes: [...todas], combo, disparados });
+    const { ganho } = await limpar(todas, { protegidos, adjacentes: [...todas], combo, disparados, ritmo: rapido ? 0.28 : 1 });
     // nascem as especiais
     criar.forEach(e => {
       const antigo = G.grade[e.pos];
@@ -991,19 +1039,21 @@ async function resolver(ancoras) {
     G.stats.maiorCascata = Math.max(G.stats.maiorCascata, combo);
     G.stats.especiais += criar.length;
     if (combo >= 2) {
-      if (LENTO === 1) cameraLenta(true);
+      if (LENTO === 1 && !rapido) cameraLenta(true);
       if (combo === 3) { falarMascote("Uau! Olha essa cascata!", "festa"); vibrar(35); }
       if (combo === 5) { falarMascote("Incrível! Ninguém segura essa turma!", "festa"); vibrar([40, 30, 70]); }
       mensagemCombo(combo >= 4 ? "Cascata x" + combo + "! " + ELOGIOS[rnd(ELOGIOS.length)] : ELOGIOS[rnd(ELOGIOS.length)]);
     }
     render();
-    if (combo >= 2) await wait(180); // pausa curta para ler a frase
-    if (criar.length) await wait(120);
+    if (combo >= 2) await wait(rapido ? 120 : 360); // um combo de cada vez: pausa para ver o que aconteceu
+    if (criar.length) await wait(150);
     await cair();
+    if (combo >= 2) await wait(120);
     atualizarHud();
     combo++;
     if (combo > 30) break;
   }
+  if (LENTO > 1) await wait(150); // sai da câmera lenta com calma
   cameraLenta(false);
 }
 
@@ -1073,7 +1123,7 @@ async function comboEspecial(pa, pb) {
   const A = G.grade[pa], B = G.grade[pb];
   if (A.esp && B.esp) { G.stats.combosEspeciais++; superCombo("Duas especiais juntas"); } // arco-íris + peça comum não conta
   const disparados = new Set([A.id, B.id]);
-  let alvo = [];
+  let alvo = [], ondaDirs = null;
   if (A.esp === "arco" && B.esp === "arco") {
     alvo = G.grade.map((x, i) => x ? i : -1).filter(i => i >= 0); animarEfeito(pa, "bomba2"); SOM.arco(); mensagemCombo("Arco-íris duplo! Cultura de paz!");
   } else if (A.esp === "arco" || B.esp === "arco") {
@@ -1121,15 +1171,18 @@ async function comboEspecial(pa, pb) {
       if (outroEsp === "x") alvo = alvo.concat(diagonais(pb), area(pa, 1));
       else if (outroEsp === "bomba") alvo = alvo.concat(area(pa, 2));
       else alvo = alvo.concat(linha(r), coluna(c));
-      animarEfeito(pa, "x"); if (outroEsp === "rh" || outroEsp === "rv") { animarEfeito(pa, "rh"); animarEfeito(pa, "rv"); } if (outroEsp === "bomba") animarEfeito(pa, "bomba2");
+      animarEfeito(pa, "x"); if (outroEsp === "bomba") animarEfeito(pa, "bomba2");
       mensagemCombo(outroEsp === "x" ? "X duplo!" : "Estrela da paz!");
+      ondaDirs = outroEsp === "rh" || outroEsp === "rv" ? DIRS.estrela : DIRS.x;
     }
-    else if (e === "bomba+bomba") { alvo = area(pa, 2); animarEfeito(pa, "bomba2"); mensagemCombo("Super bomba de respeito!"); }
-    else if (e.includes("bomba")) { alvo = [r - 1, r, r + 1].filter(x => x >= 0 && x < N).flatMap(linha).concat([c - 1, c, c + 1].filter(x => x >= 0 && x < N).flatMap(coluna)); animarEfeito(pa, "rh"); animarEfeito(pa, "rv"); mensagemCombo("Foguete gigante!"); }
-    else { alvo = linha(r).concat(coluna(c)); animarEfeito(pa, "rh"); animarEfeito(pa, "rv"); mensagemCombo("Cruzada da paz!"); }
+    else if (e === "bomba+bomba") { alvo = area(pa, 2); animarEfeito(pa, "bomba2"); mensagemCombo("Super bomba de respeito!"); ondaDirs = []; }
+    else if (e.includes("bomba")) { alvo = [r - 1, r, r + 1].filter(x => x >= 0 && x < N).flatMap(linha).concat([c - 1, c, c + 1].filter(x => x >= 0 && x < N).flatMap(coluna)); SOM.especial(); mensagemCombo("Foguete gigante!"); ondaDirs = DIRS.cruz; }
+    else { alvo = linha(r).concat(coluna(c)); SOM.especial(); mensagemCombo("Cruzada da paz!"); ondaDirs = DIRS.cruz; }
     alvo.push(pa, pb);
     SOM.comboGrande();
   }
+  [pa, pb].forEach(j => { const el = elDe(j); if (el) el.classList.add("pop"); });
+  await onda(pa, [...new Set(alvo)], ondaDirs);
   const { ganho } = await limpar(new Set(alvo), { disparados, combo: 2 });
   const p = centroCasa(pa); pontosFlutuantes(p.x, p.y, "+" + ganho);
   await cair(); atualizarHud();
@@ -1292,19 +1345,41 @@ async function usarBooster(i) {
   if (tipo === "mistura") {
     SOM.reforco(); await misturar(); G.ocupado = false; agendarDica(); return;
   }
+  cameraLenta(true);
   if (tipo === "martelo") {
-    const p = centroCasa(i); particulas(p.x, p.y, "🔨", 1); SOM.reforco();
+    SOM.reforco(); await martelada(i);
     await limpar(new Set([i]), { combo: 1 });
   } else if (tipo === "foguete") {
     SOM.reforco(); animarEfeito(i, "rh", true);
-    await limpar(new Set(linha(rowOf(i))), { combo: 1 });
+    const casas = linha(rowOf(i)); await onda(i, casas, DIRS.rh);
+    await limpar(new Set(casas), { combo: 1 });
   } else if (tipo === "coluna") {
     SOM.reforco(); animarEfeito(i, "rv", true);
-    await limpar(new Set(coluna(colOf(i))), { combo: 1 });
+    const casas = coluna(colOf(i)); await onda(i, casas, DIRS.rv);
+    await limpar(new Set(casas), { combo: 1 });
   }
   await cair(); atualizarHud();
   await resolver([]);
   await fimDaJogada();
+}
+
+/* o martelo aparece grande, levanta e bate na peça */
+async function martelada(i) {
+  const p = centroCasa(i), s = $("tabuleiro").getBoundingClientRect().width / N, dur = 520 * VEL * LENTO;
+  const m = document.createElement("span"); m.className = "martelo-voa"; m.textContent = "🔨";
+  m.style.left = (p.x + s * 0.35) + "px"; m.style.top = (p.y - s * 0.35) + "px"; m.style.fontSize = (s * 1.1) + "px";
+  $("particulas").appendChild(m);
+  if (m.animate) m.animate([
+    { transform: "translate(-50%,-50%) rotate(30deg) scale(.4)", opacity: 0 },
+    { transform: "translate(-50%,-50%) rotate(55deg) scale(1.2)", opacity: 1, offset: .55 },
+    { transform: "translate(-50%,-50%) rotate(-35deg) scale(1)", opacity: 1, offset: .85 },
+    { transform: "translate(-50%,-50%) rotate(-35deg) scale(1)", opacity: 0 }
+  ], { duration: dur, easing: "ease-in", fill: "forwards" });
+  await dormir(dur * 0.85);
+  const el = elDe(i); if (el) { el.classList.remove("bate"); void el.offsetWidth; el.classList.add("bate"); }
+  $("tabuleiro").classList.add("treme"); setTimeout(() => $("tabuleiro").classList.remove("treme"), 300);
+  particulas(p.x, p.y, "💥", 4); vibrar(40);
+  setTimeout(() => m.remove(), dur * 0.2 + 50);
 }
 
 /* ---------- Entrada: toque, clique e arrasto ---------- */
@@ -1379,7 +1454,7 @@ async function vencer() {
     await wait(110);
   }
   const especiais = G.grade.map((x, i) => x && x.k === "peca" && x.esp && x.esp !== "arco" ? i : -1).filter(i => i >= 0);
-  if (especiais.length) { await limpar(new Set(especiais), { combo: 1 }); await cair(); await resolver([]); }
+  if (especiais.length) { await limpar(new Set(especiais), { combo: 1, ritmo: 0.28 }); await cair(); await resolver([], true); }
   atualizarHud();
   atualizarFigurinha(true);
   G.ocupado = false;
@@ -2252,6 +2327,12 @@ function textoRelatorio(d) {
 
 /* ---------------- Ligações dos botões ---------------- */
 function ligar() {
+  // som de clique em todos os botões (menus, mapa, telas antes e depois das fases, janelas)
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button, a, [role=button], [data-ir], .no-fase, label, summary");
+    if (!b || b.disabled || b.classList.contains("alt") || b.closest(".alternativas, #tabuleiro")) return;
+    ctx(); SOM.clique();
+  }, true);
   $("btnJogar").onclick = () => { SOM.clique(); irPara("telaMapa"); };
   $("btnColecao").onclick = () => { SOM.clique(); irPara("telaColecao"); };
   $("btnComoJogar").onclick = comoJogar;

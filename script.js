@@ -42,7 +42,19 @@ function somResposta(certo){
 albumAudio.fundo.loop = true;
 let somAtivo = localStorage.getItem("cb_som_album") === "on";
 
+// Clique em todos os botões do álbum. Toca mesmo com a música desligada (só não toca se o volume estiver no zero).
+let ultimoClique = 0;
+function somClique(){
+  const agora = Date.now(); if(agora - ultimoClique < 120) return; ultimoClique = agora;
+  try{ const v = volumeGeral(); if(v <= 0) return; const a = albumAudio.click; a.currentTime = 0; a.volume = Math.min(1, 0.6 * v); a.play().catch(()=>{}); }catch(e){}
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("button, a, [role=button], summary, .figurinha, .slot, .menu-item");
+  if(!b || b.disabled || b.closest(".opcao")) return;
+  somClique();
+}, true);
 function playAudio(nome, volume=.65){
+  if(nome === "click"){ somClique(); return; }
   try{
     if(!somAtivo) return;
     const a = albumAudio[nome];
