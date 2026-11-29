@@ -59,7 +59,9 @@ const BARREIRAS = {
   faixa:   ["........","........","........",".222222.","........","........","........","........"],
   tubos:   ["........","........","22....22",".2....2.",".2....2.",".2....2.","........","........"],
   muralha: ["........","........","22....22","........","........","22....22","........","........"],
-  ponte:   ["........","........","........","22233222","........","........","........","........"]
+  ponte:   ["........","........","........","22233222","........","........","........","........"],
+  baixa:   ["........","........","........","........","........",".222222.","........","........"],
+  dupla:   ["........","........","2222....","........","........","....2222","........","........"]
 };
 const PALAVRAS_BARREIRA = ["Medo", "Silêncio", "Vergonha", "Culpa", "Segredo", "Solidão", "Tristeza", "Isolar"];
 const PALAVRAS_BLOCO = ["Apelido", "Deboche", "Ameaça", "Xingar", "Fofoca", "Insulto", "Boato", "Zoação", "Exclusão", "Humilhar", "Ofensa", "Ódio"];
@@ -69,62 +71,116 @@ const FASES = [
   { pag: 1, nome: "Brincadeira ou bullying?", jog: 22, tipos: 5, layout: "cheio",
     caso: "Todo recreio, um grupo imita o jeito de falar do Davi. Ele ri junto, mas passa o resto da tarde calado. Brincadeira só é brincadeira quando todos se divertem.",
     obj: [{ t: "coletar", p: 0, n: 15 }, { t: "coletar", p: 1, n: 15 }] },
+  { pag: 1, nome: "Palavras que ferem", jog: 22, tipos: 5, layout: "cheio", blocos: 4,
+    caso: "Na sala, a Carol escuta todo dia o mesmo xingamento quando passa. Palavras também machucam. Quebre os blocos das palavras que ferem!",
+    obj: [{ t: "bloco" }, { t: "coletar", p: 2, n: 12 }] },
   { pag: 1, nome: "Autor, alvo e espectador", jog: 22, tipos: 5, layout: "cantos", ofensas: 6, hp: [1, 1],
     caso: "Na fila da cantina, a Bia é empurrada de novo. Muita gente vê e ninguém faz nada. O espectador também pode mudar essa história.",
     obj: [{ t: "ofensa" }, { t: "coletar", p: 1, n: 18 }] },
-  { pag: 1, nome: "A culpa não é de quem sofre", jog: 24, tipos: 5, layout: "ilhas", correntes: 4, barreira: "faixa",
+  { pag: 1, nome: "Quebrando o silêncio", jog: 24, tipos: 5, layout: "cheio", barreira: "faixa",
+    caso: "O Nico vê o colega ser humilhado e fica calado por medo. O silêncio protege quem agride. Derrube a barreira do medo, um bloco de cada vez!",
+    obj: [{ t: "barreira" }, { t: "coletar", p: 0, n: 14 }] },
+  { pag: 1, nome: "A culpa não é de quem sofre", jog: 24, tipos: 5, layout: "ilhas", correntes: 6,
     caso: "Dizem que a Júlia \"pede\" para ser zoada porque é tímida. Ninguém merece ser agredido. Quebre as correntes do silêncio que prendem quem sofre.",
-    obj: [{ t: "barreira" }, { t: "corrente" }] },
+    obj: [{ t: "corrente" }, { t: "coletar", p: 3, n: 16 }] },
+  { pag: 1, nome: "Repetição machuca", jog: 26, tipos: 5, layout: "oval", blocos: 5, ofensas: 3, hp: [1, 1],
+    caso: "Uma \"zoeira\" de vez em quando virou rotina contra a Sofia. É a repetição que transforma a agressão em bullying.",
+    obj: [{ t: "bloco" }, { t: "ofensa" }] },
   // Página 2 — Formas de bullying
-  { pag: 2, nome: "Apelido não é nome", jog: 26, tipos: 5, layout: "oval", blocos: 6,
+  { pag: 2, nome: "Apelido não é nome", jog: 26, tipos: 5, layout: "oval", ofensas: 6, hp: [1, 1],
     caso: "O Pedro tem nome, mas a turma insiste em chamá-lo por um apelido que ele odeia. Palavras repetidas para ferir também são bullying.",
-    obj: [{ t: "bloco" }, { t: "coletar", p: 3, n: 18 }] },
-  { pag: 2, nome: "Preconceito não é piada", jog: 28, tipos: 6, layout: "ilhas", correntes: 5,
+    obj: [{ t: "ofensa" }, { t: "coletar", p: 3, n: 18 }] },
+  { pag: 2, nome: "Boato tem pernas curtas", jog: 26, tipos: 5, layout: "cheio", barreira: "ponte", correntes: 3,
+    caso: "Inventaram uma fofoca sobre o Gabriel e ela correu a escola inteira. Espalhar boato também é bullying.",
+    obj: [{ t: "barreira" }, { t: "corrente" }] },
+  { pag: 2, nome: "Preconceito não é piada", jog: 31, tipos: 6, layout: "ilhas", correntes: 5,
     caso: "Fazem piadas com o cabelo crespo da Ana todos os dias. Quando o ataque mira quem a pessoa é, além de bullying é discriminação.",
     obj: [{ t: "corrente" }, { t: "coletar", p: 2, n: 18 }] },
+  { pag: 2, nome: "Ameaça não é brincadeira", jog: 28, tipos: 6, layout: "cheio", blocos: 6, correntes: 4,
+    caso: "\"Se contar, vai ver só!\" O Léo recebe ameaças na saída da escola. Ameaçar é violência e precisa ser contado a um adulto.",
+    obj: [{ t: "bloco" }, { t: "corrente" }] },
   { pag: 2, nome: "Ninguém fica de fora", jog: 28, tipos: 6, layout: "janelas", ofensas: 6, hp: [1, 1], correntes: 5,
     caso: "A turma combinou de não deixar o Lucas entrar em nenhum grupo de trabalho. Excluir de propósito também é bullying.",
     obj: [{ t: "ofensa" }, { t: "corrente" }] },
+  { pag: 2, nome: "Empurrão não é carinho", jog: 30, tipos: 6, layout: "cheio", barreira: "muralha", ofensas: 4, hp: [1, 1],
+    caso: "Na fila, sempre sobra um empurrão \"sem querer\" para a Duda. Agressão física, mesmo pequena, é bullying quando se repete.",
+    obj: [{ t: "barreira" }, { t: "ofensa" }] },
   // Página 3 — Cyberbullying
   { pag: 3, nome: "A tela não protege quem agride", jog: 26, tipos: 5, layout: "tela", celulares: 3,
     caso: "Um vídeo do Caio tropeçando caiu no grupo da turma e não para de ser repassado. Desligue os celulares com mensagens ofensivas antes que se espalhem!",
     obj: [{ t: "celular" }, { t: "coletar", p: 4, n: 18 }] },
+  { pag: 3, nome: "Print não é desculpa", jog: 27, tipos: 5, layout: "tela", blocos: 5, celulares: 2,
+    caso: "Tiraram print de uma conversa da Lara e espalharam no grupo. Expor a intimidade de alguém é cyberbullying.",
+    obj: [{ t: "bloco" }, { t: "celular" }] },
   { pag: 3, nome: "Perfil falso tem dono", jog: 27, tipos: 6, layout: "ponte", celulares: 4, ofensas: 5, hp: [1, 1],
     caso: "Alguém criou um perfil falso para zombar da Marina. Perfil falso pode ser rastreado e denunciado.",
     obj: [{ t: "celular" }, { t: "ofensa" }] },
-  { pag: 3, nome: "Pense antes de postar", jog: 28, tipos: 6, layout: "cheio", celulares: 5, correntes: 5,
+  { pag: 3, nome: "Grupo que exclui", jog: 30, tipos: 6, layout: "cheio", barreira: "tubos", celulares: 3,
+    caso: "Criaram um grupo da turma \"sem o Davi\" só para falar mal dele. Excluir no mundo digital também machuca.",
+    obj: [{ t: "barreira" }, { t: "celular" }] },
+  { pag: 3, nome: "Pense antes de postar", jog: 30, tipos: 6, layout: "cheio", celulares: 5, correntes: 5,
     caso: "Antes de repassar aquele meme sobre um colega, pergunte: é verdade? É gentil? É necessário?",
     obj: [{ t: "celular" }, { t: "corrente" }] },
+  { pag: 3, nome: "Comentário anônimo", jog: 32, tipos: 6, layout: "cheio", blocos: 5, celulares: 2,
+    caso: "Num app de perguntas anônimas, a Bruna recebe comentários cruéis sobre a aparência. Anonimato não apaga a responsabilidade.",
+    obj: [{ t: "bloco" }, { t: "celular" }] },
   // Página 4 — Sinais e consequências
   { pag: 4, nome: "Sinais de alerta", jog: 30, tipos: 6, layout: "janelas", ofensas: 7, hp: [1, 2],
     caso: "O Rafa vive com \"dor de barriga\" na hora de vir para a escola e já não senta com ninguém. Fique atento aos sinais.",
     obj: [{ t: "ofensa" }, { t: "coletar", p: 1, n: 20 }, { t: "coletar", p: 4, n: 20 }] },
-  { pag: 4, nome: "No lugar do outro", jog: 28, tipos: 6, layout: "coracao", correntes: 8,
+  { pag: 4, nome: "Medo de ir à escola", jog: 30, tipos: 6, layout: "cheio", barreira: "baixa", correntes: 5,
+    caso: "O Enzo inventa desculpas para faltar e chora antes da aula. O medo de ir à escola é um sinal sério.",
+    obj: [{ t: "barreira" }, { t: "corrente" }] },
+  { pag: 4, nome: "No lugar do outro", jog: 31, tipos: 6, layout: "coracao", correntes: 8,
     caso: "Imagine chegar todo dia à escola com medo. Empatia é tentar sentir o que o outro sente.",
     obj: [{ t: "corrente" }, { t: "coletar", p: 1, n: 24 }] },
-  { pag: 4, nome: "Pedir ajuda é coragem", jog: 30, tipos: 6, layout: "cantos", correntes: 4, barreira: "tubos",
-    caso: "A Lívia tem vergonha de contar o que está sofrendo. Pedir ajuda não é fraqueza: é coragem. Derrube as barreiras do medo e do silêncio!",
-    obj: [{ t: "barreira" }, { t: "corrente" }] },
+  { pag: 4, nome: "Notas que despencam", jog: 33, tipos: 6, layout: "cheio", blocos: 6, ofensas: 4, hp: [1, 2],
+    caso: "As notas da Clara despencaram desde que começaram as zoações. O bullying afeta o aprendizado e a autoestima.",
+    obj: [{ t: "bloco" }, { t: "ofensa" }] },
+  { pag: 4, nome: "Pedir ajuda é coragem", jog: 33, tipos: 6, layout: "cantos", correntes: 7, ofensas: 4, hp: [1, 1],
+    caso: "A Lívia tem vergonha de contar o que está sofrendo. Pedir ajuda não é fraqueza: é coragem.",
+    obj: [{ t: "corrente" }, { t: "ofensa" }] },
+  { pag: 4, nome: "Ninguém merece ficar sozinho", jog: 32, tipos: 6, layout: "cheio", barreira: "dupla", ofensas: 5, hp: [1, 2],
+    caso: "O Samuel passa o recreio sozinho no canto do pátio. Um convite para sentar junto pode mudar o dia de alguém.",
+    obj: [{ t: "barreira" }, { t: "ofensa" }, { t: "coletar", p: 2, n: 16 }] },
   // Página 5 — Rede de proteção
   { pag: 5, nome: "Espectador que age", jog: 29, tipos: 6, layout: "escada", ofensas: 9, hp: [1, 2], celulares: 3,
     caso: "Começou uma briga no pátio e já tem gente filmando. Não faça plateia: não filme, não compartilhe e chame um adulto.",
     obj: [{ t: "ofensa" }, { t: "celular" }] },
+  { pag: 5, nome: "Não compartilhe", jog: 31, tipos: 6, layout: "tela", blocos: 6, celulares: 4,
+    caso: "Um vídeo humilhante chegou no seu celular. Quem não repassa quebra a corrente do cyberbullying.",
+    obj: [{ t: "bloco" }, { t: "celular" }] },
   { pag: 5, nome: "Rede de proteção", jog: 30, tipos: 6, layout: "cheio", ofensas: 8, hp: [1, 2], correntes: 6,
     caso: "Professores, família, coordenação e colegas: quando todos se unem, quem sofre não fica sozinho.",
     obj: [{ t: "ofensa" }, { t: "corrente" }, { t: "coletar", p: 4, n: 22 }] },
+  { pag: 5, nome: "Conte para um adulto", jog: 32, tipos: 6, layout: "cheio", barreira: "faixa", correntes: 6,
+    caso: "A Helena juntou coragem e contou tudo à coordenadora. Adultos de confiança são parte da rede de proteção.",
+    obj: [{ t: "barreira" }, { t: "corrente" }] },
   { pag: 5, nome: "Denunciar é proteger", jog: 30, tipos: 6, layout: "tela", celulares: 5, correntes: 5,
     caso: "O Téo recebe mensagens de ameaça toda noite. Guardar provas, bloquear, denunciar e contar a um adulto é o caminho.",
     obj: [{ t: "celular" }, { t: "corrente" }] },
+  { pag: 5, nome: "Família por perto", jog: 34, tipos: 6, layout: "coracao", blocos: 7, correntes: 5,
+    caso: "Os pais do Miguel perceberam a mudança e conversaram com a escola. Família e escola juntas protegem melhor.",
+    obj: [{ t: "bloco" }, { t: "corrente" }] },
   // Página 6 — Escola que protege
-  { pag: 6, nome: "Combinados de convivência", jog: 30, tipos: 6, layout: "diamante", blocos: 5, ofensas: 5, hp: [1, 2],
+  { pag: 6, nome: "Combinados de convivência", jog: 30, tipos: 6, layout: "diamante", ofensas: 7, hp: [1, 2], correntes: 4,
     caso: "A turma vai criar seus combinados de convivência. Regras construídas por todos são respeitadas por todos.",
-    obj: [{ t: "bloco" }, { t: "ofensa" }, { t: "coletar", p: 5, n: 18 }] },
-  { pag: 6, nome: "Roda de diálogo", jog: 35, tipos: 6, layout: "roda", barreira: "muralha", ofensas: 5, hp: [1, 2],
-    caso: "Depois de um conflito, a turma senta em roda para conversar, ouvir e reparar o dano. Diálogo reconstrói a convivência.",
+    obj: [{ t: "ofensa" }, { t: "corrente" }, { t: "coletar", p: 5, n: 18 }] },
+  { pag: 6, nome: "Respeito às diferenças", jog: 34, tipos: 6, layout: "cheio", barreira: "tubos", ofensas: 6, hp: [1, 2],
+    caso: "Na feira cultural, cada estudante mostrou um pouco da sua história. As diferenças enriquecem a turma.",
     obj: [{ t: "barreira" }, { t: "ofensa" }] },
+  { pag: 6, nome: "Roda de diálogo", jog: 37, tipos: 6, layout: "roda", ofensas: 7, hp: [1, 2], correntes: 5,
+    caso: "Depois de um conflito, a turma senta em roda para conversar, ouvir e reparar o dano. Diálogo reconstrói a convivência.",
+    obj: [{ t: "ofensa" }, { t: "corrente" }] },
+  { pag: 6, nome: "Reparar o dano", jog: 34, tipos: 6, layout: "diamante", blocos: 7, ofensas: 5, hp: [1, 2],
+    caso: "Quem agrediu pediu desculpas e ajudou a desfazer o boato. Reconhecer o erro e reparar o dano também educa.",
+    obj: [{ t: "bloco" }, { t: "ofensa" }] },
   { pag: 6, nome: "Cultura de paz", jog: 36, tipos: 6, layout: "oval", ofensas: 8, hp: [1, 2], correntes: 4, celulares: 3,
-    caso: "Missão final! Espalhe respeito pela escola inteira: desfaça as ofensas, quebre o silêncio e desligue as mensagens de ódio.",
-    obj: [{ t: "ofensa" }, { t: "corrente" }, { t: "celular" }, { t: "coletar", p: 5, n: 18 }] }
+    caso: "Quase lá! Espalhe respeito pela escola inteira: desfaça as ofensas, quebre o silêncio e desligue as mensagens de ódio.",
+    obj: [{ t: "ofensa" }, { t: "corrente" }, { t: "celular" }, { t: "coletar", p: 5, n: 18 }] },
+  { pag: 6, nome: "Missão Respeito cumprida", jog: 38, tipos: 6, layout: "cheio", barreira: "muralha", ofensas: 6, hp: [1, 2], correntes: 4, celulares: 2,
+    caso: "Missão final! Derrube as últimas barreiras do medo e mostre que, na nossa escola, o respeito vence.",
+    obj: [{ t: "barreira" }, { t: "ofensa" }, { t: "corrente" }, { t: "celular" }] }
 ];
 const CORES_PAG = { 1: "#2563eb", 2: "#db2777", 3: "#7c3aed", 4: "#ea580c", 5: "#059669", 6: "#0891b2" };
 const N = 8;
@@ -136,7 +192,13 @@ function carregar() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   const v = Object.assign({ nome: "", estrelas: {}, recordes: {}, colecao: [], boosters: { martelo: 2, foguete: 1, mistura: 2, arco: 1, coluna: 1, troca: 1 }, sequencia: 0, melhorSequencia: 0, bauDiario: "", velocidade: 1, som: true, musica: true, mudo: false, volMusica: 0.4, volEfeitos: 0.8, vibrar: true, certificado: false, pin: "" }, s);
-  if (!v.fases18) { v.estrelas = {}; v.recordes = {}; v.fases18 = true; } // a versão com 18 fases recomeça o mapa (a coleção é mantida)
+  if (!v.fases18) { v.estrelas = {}; v.recordes = {}; v.fases18 = true; v.fases36 = true; } // versões antigas recomeçam o mapa (a coleção é mantida)
+  if (!v.fases36) { // 18 -> 36 fases: cada fase antiga vai para a nova posição (página p, posição 1, 3 ou 5) e mantém estrelas e recorde
+    const novo = j => Math.floor(j / 3) * 6 + (j % 3) * 2, mover = o => { const r = {}; Object.keys(o || {}).forEach(j => { if (+j < 18) r[novo(+j)] = o[j]; }); return r; };
+    v.estrelas = mover(v.estrelas); v.recordes = mover(v.recordes);
+    try { const pr = JSON.parse(localStorage.getItem("cb_missao_fases_premiadas") || "[]"); if (Array.isArray(pr)) localStorage.setItem("cb_missao_fases_premiadas", JSON.stringify(pr.filter(j => j < 18).map(novo))); } catch (e) {}
+    v.fases36 = true;
+  }
   v.perguntas = v.perguntas || {}; v.diario = v.diario || {};
   if (v.boosters.arco === undefined) v.boosters.arco = 1; // reforço novo: arco-íris
   if (v.boosters.coluna === undefined) v.boosters.coluna = 1; // reforço novo: foguete para cima
@@ -231,6 +293,9 @@ const SOM = {
    Começa (do início) quando a fase começa, para quando a fase termina (vitória ou derrota),
    fica em silêncio no menu, no mapa, na apresentação da fase e nas telas entre fases. */
 let musicaFade = null;
+/* uma música diferente a cada fase (as 4 faixas se revezam; fases vizinhas nunca repetem) */
+const MUSICAS = ["audio/fundo.mp3", "audio/fundo-2.mp3", "audio/fundo-3.mp3", "audio/fundo-4.mp3"];
+const faixaDaFase = () => G && G.diario ? new Date().getDate() % MUSICAS.length : ((G && G.n) || 0) % MUSICAS.length;
 const musicaPermitida = () => save.musica && !save.mudo && save.volMusica > 0;
 const dentroDaFase = () => !!(G && !G.terminou && !G.pausado && $("telaJogo").classList.contains("ativa") && !document.hidden);
 function fadeMusica(alvo, ms, fim) {
@@ -241,7 +306,11 @@ function fadeMusica(alvo, ms, fim) {
 function tocarMusicaFase(doInicio = true) {
   const m = $("musica");
   if (!musicaPermitida() || !dentroDaFase()) return;
-  if (doInicio) { try { m.currentTime = 0; } catch (e) {} }
+  if (doInicio) {
+    const faixa = MUSICAS[faixaDaFase()];
+    if (m.dataset.faixa !== faixa) { m.dataset.faixa = faixa; m.src = ATIVO(faixa); }
+    try { m.currentTime = 0; } catch (e) {}
+  }
   m.volume = 0;
   const p = m.play(); if (p && p.catch) p.catch(() => {});
   fadeMusica(save.volMusica, 900);
@@ -2156,7 +2225,7 @@ function painelProfessor() {
   $("profZerar").onclick = () => {
     const btn = $("profZerar");
     if (!btn.dataset.confirma) { btn.dataset.confirma = "1"; btn.textContent = "⚠️ Toque de novo para confirmar"; btn.classList.add("perigo"); return; }
-    const manter = { pin: save.pin, som: save.som, musica: save.musica, volMusica: save.volMusica, volEfeitos: save.volEfeitos, vibrar: save.vibrar, velocidade: save.velocidade, musicaPadrao: true, fases18: true };
+    const manter = { pin: save.pin, som: save.som, musica: save.musica, volMusica: save.volMusica, volEfeitos: save.volEfeitos, vibrar: save.vibrar, velocidade: save.velocidade, musicaPadrao: true, fases18: true, fases36: true };
     Object.keys(save).forEach(k => delete save[k]);
     Object.assign(save, { nome: "", estrelas: {}, recordes: {}, colecao: [], boosters: { martelo: 2, foguete: 1, mistura: 2, arco: 1, coluna: 1, troca: 1 }, sequencia: 0, melhorSequencia: 0, bauDiario: "", perguntas: {}, diario: {}, mudo: false, certificado: false }, manter);
     salvar(); fecharModal(); irPara("telaInicio");
@@ -2243,5 +2312,5 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
 }
 atualizarInicio();
 // Acesso para testes no console
-window.__missao = { save, get G() { return G; }, iniciarFase, abrirIntro, irPara, certificado, haJogada, acharJogada, tentarTroca, todasJogadas, mensagemCombo, cameraLenta, faseDoDia, abrirRevisao, areaProfessor, BANCO, melhorJogada, ganharReforcoCombo, set vel(v) { VEL = v; } };
+window.__missao = { save, FASES, get G() { return G; }, iniciarFase, abrirIntro, irPara, certificado, haJogada, acharJogada, tentarTroca, todasJogadas, mensagemCombo, cameraLenta, faseDoDia, abrirRevisao, areaProfessor, BANCO, melhorJogada, ganharReforcoCombo, set vel(v) { VEL = v; } };
 })();

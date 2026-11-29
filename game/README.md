@@ -5,7 +5,7 @@ Game do álbum **Combate ao Bullying e ao Cyberbullying** (pasta `game/`). Usa a
 **Idealização, projeto pedagógico e desenvolvimento:** Prof. Carlos André Tavares de Lima — cincoregioes@gmail.com
 
 ## O que há no game
-- **18 fases**, 3 por página do álbum, cada uma com uma **mini-história** (caso com nomes fictícios) contada pelo mascote **Gentil**.
+- **36 fases**, 6 por página do álbum, cada uma com uma **mini-história** (caso com nomes fictícios) contada pelo mascote **Gentil**.
 - **Peças-valores:** Respeito ⭐, Empatia ❤️, Amizade 🤝, Diálogo 💬, Proteção 🛡️ e Paz 🕊️.
 - **Obstáculos com sentido:**
   - nuvens de ofensa 💢 (somem com combinações ao lado);
@@ -28,7 +28,7 @@ Game do álbum **Combate ao Bullying e ao Cyberbullying** (pasta `game/`). Usa a
 - **Coleção das 36 figurinhas**: ao vencer, a figurinha voa para a coleção.
 - **Cenário ilustrado** para cada página (sala de aula, pátio, redes sociais, biblioteca, quadra e praça da paz).
 - **Sons:** música de fundo, efeitos do game original, sons de combo, de reforço, de fogos e de resposta certa/errada. Painel com volume da música, volume dos efeitos, vibração no celular e botão para desligar todo o som.
-- **Certificado de Embaixador(a) do Respeito** ao concluir as 18 fases.
+- **Certificado de Embaixador(a) do Respeito** ao concluir as 36 fases.
 - **Funciona sem internet** junto com o álbum (no site, pelo `service-worker.js` do álbum; no app Android, os arquivos vêm dentro do aplicativo).
 - **Celular em pé ou deitado:** em pé, as partes ficam empilhadas; deitado, o game usa 3 colunas compactas com o tabuleiro inteiro na tela.
 
