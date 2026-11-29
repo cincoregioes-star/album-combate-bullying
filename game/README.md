@@ -11,15 +11,19 @@ Game do álbum **Combate ao Bullying e ao Cyberbullying** (pasta `game/`). Usa a
   - nuvens de ofensa 💢 (somem com combinações ao lado);
   - corrente do silêncio ⛓️ (prende uma peça até ela ser combinada);
   - **celular com mensagem ofensiva 📱**: se o aluno não desligar nenhum na jogada, ele "viraliza" e contamina uma peça vizinha.
-- **Peças especiais** (foguete, bomba, arco-íris), câmera lenta nos combos, frases empilhadas, estrelas e jogadas bônus.
+- **Peças especiais** (sempre brilhando): foguete (4 em linha), bomba (L ou T), **X** (4 em quadrado ou quadrado + 1: limpa as duas diagonais) e arco-íris (5 em linha). Câmera lenta nos combos, frases empilhadas, estrelas e jogadas bônus.
+- **Blocos de palavras que ferem** 🧱 (apelido, deboche, ameaça…): quebram com 3 combinações ao lado.
+- **Barreiras cor-de-rosa** 🎀 (medo, silêncio, vergonha…): fixas no tabuleiro, ficam mais finas a cada combinação ao lado; quando somem, as peças descem para o espaço aberto.
+- **Painel de evolução da fase**: objetivos com o que falta e barra de progresso.
+- **Menu ⚙️ na fase**: música, efeitos, vibração, velocidade (1x, 2x, 5x), volume, pausa, como jogar e sair (com confirmação Sim/Não).
 - **Situação-problema** no fim de cada fase, com **explicação** depois da resposta (certa ou errada). As perguntas erradas voltam com mais frequência.
 - **Temas para revisar:** no mapa, a lista das perguntas erradas, com a resposta certa e a explicação.
 - **Desafio do dia:** uma fase diferente a cada dia (igual para toda a turma no mesmo dia). Vencer pela primeira vez no dia dá +1 de cada reforço; o mapa mostra a sequência de dias.
 - **Área do professor** (botão 👩‍🏫 na tela inicial, protegida por senha numérica): fases, estrelas, figurinhas, % de acerto, acertos por tema, perguntas com mais erros, botão para copiar o relatório e para zerar o progresso do aparelho.
-- **Reforços:** 🔨 martelo, 🚀 foguete, 🔀 misturar e 🌈 arco-íris (transforma uma peça em arco-íris). O reforço fica aceso até ser usado; tocar de novo cancela sem gastar.
+- **Reforços:** 🔨 martelo, 🚀 foguete → (linha), 🚀 foguete ↑ (coluna), 🔀 misturar, 🌈 arco-íris (transforma uma peça em arco-íris) e 🔄 trocar (troca duas peças vizinhas sem gastar jogada). O reforço fica aceso até ser usado; tocar de novo cancela sem gastar.
 - **Baú diário:** abre uma vez por dia, sempre com 1 arco-íris e mais 2 reforços.
 - **Supercombo** (cascata x5 ou duas especiais trocadas entre si): +1 arco-íris, uma vez por fase. Cascatas x4 e x7 dão +1 reforço.
-- **Sequência de vitórias:** 2ª vitória seguida 🔨; 3ª 🔨+🚀; 4ª 🚀+🔀; 5ª 🌈+🔨; 6ª 2🚀+🔀; 7ª **baú cheio** (2 de cada reforço + 2 figurinhas novas). Perder, reiniciar ou sair de uma fase já começada zera a sequência.
+- **Sequência de vitórias:** 2ª vitória seguida 🔨; 3ª 🔨+🚀; 4ª 🚀↑+🔀; 5ª 🌈+🔄; 6ª 🚀+🚀↑+🔀; 7ª **baú cheio** (reforços de todos os tipos + 2 figurinhas novas). Perder, reiniciar ou sair de uma fase já começada zera a sequência.
 - **Tela de resultado** a cada vitória: estrelas, pontos, desempenho (jogadas, maior cascata, especiais, obstáculos), tudo o que ganhou e a escada da sequência com o próximo prêmio.
 - **Coleção das 36 figurinhas**: ao vencer, a figurinha voa para a coleção.
 - **Cenário ilustrado** para cada página (sala de aula, pátio, redes sociais, biblioteca, quadra e praça da paz).

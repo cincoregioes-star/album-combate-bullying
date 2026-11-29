@@ -87,7 +87,11 @@
 <section id="telaJogo" class="tela">
   <div class="jogo">
     <aside class="jogo-lado jogo-esq">
-      <div class="jogo-titulo"><b id="jogoFaseNum">Fase 1</b><span id="jogoFaseNome"></span></div>
+      <div class="missao-card">
+        <div class="missao-fita"><b id="jogoFaseNum">Fase 1</b></div>
+        <span class="missao-nome" id="jogoFaseNome"></span>
+        <div class="missao-objs" id="missaoObjs"></div>
+      </div>
       <div class="figurinha-box">
         <div class="figurinha-topo"><span>Figurinha</span><b id="figNumero">01</b></div>
         <div class="figurinha" id="figurinha">
@@ -106,6 +110,19 @@
           <div class="estrelas-barra"><div id="hudEstrelasBarra"></div><i id="m1"></i><i id="m2"></i><i id="m3"></i></div>
         </div>
         <div class="hud-objetivos" id="hudObjetivos"></div>
+        <div class="config-wrap">
+          <button class="btn-config" id="btnConfig" aria-label="Configurações" aria-expanded="false">⚙️</button>
+          <div class="menu-config escondido" id="menuConfig" role="menu">
+            <button data-c="musica" role="menuitemcheckbox"><span class="mc-ico">🎵</span><span class="mc-txt">Música</span></button>
+            <button data-c="efeitos" role="menuitemcheckbox"><span class="mc-ico">🔔</span><span class="mc-txt">Efeitos</span></button>
+            <button data-c="vibrar" role="menuitemcheckbox"><span class="mc-ico">📳</span><span class="mc-txt">Vibrar</span></button>
+            <button data-c="velocidade" role="menuitem"><span class="mc-ico mc-vel" id="mcVel">1x</span><span class="mc-txt">Velocidade</span></button>
+            <button data-c="volume" role="menuitem"><span class="mc-ico">🎚️</span><span class="mc-txt">Volume</span></button>
+            <button data-c="pausa" role="menuitem"><span class="mc-ico">⏸️</span><span class="mc-txt">Pausar</span></button>
+            <button data-c="ajuda" role="menuitem"><span class="mc-ico">❓</span><span class="mc-txt">Como jogar</span></button>
+            <button data-c="sair" role="menuitem" class="mc-sair"><span class="mc-ico">🚪</span><span class="mc-txt">Sair da fase</span></button>
+          </div>
+        </div>
       </div>
       <div class="tabuleiro-wrap">
         <div id="tabuleiro" class="tabuleiro" aria-label="Tabuleiro"></div>
@@ -120,17 +137,13 @@
       </div>
       <div class="boosters">
         <button class="booster" data-booster="martelo" title="Quebra 1 peça, ofensa ou corrente"><span>🔨</span><small>Martelo</small><b id="qMartelo">0</b></button>
-        <button class="booster" data-booster="foguete" title="Limpa uma linha inteira"><span>🚀</span><small>Foguete</small><b id="qFoguete">0</b></button>
+        <button class="booster" data-booster="foguete" title="Foguete para o lado: limpa uma linha inteira"><span class="ico-lado">🚀</span><small>Foguete →</small><b id="qFoguete">0</b></button>
         <button class="booster" data-booster="mistura" title="Embaralha o tabuleiro sem gastar jogada"><span>🔀</span><small>Misturar</small><b id="qMistura">0</b></button>
         <button class="booster" data-booster="arco" title="Transforma uma peça em arco-íris, sem gastar jogada"><span>🌈</span><small>Arco-íris</small><b id="qArco">0</b></button>
+        <button class="booster" data-booster="coluna" title="Foguete para cima: limpa uma coluna inteira"><span class="ico-cima">🚀</span><small>Foguete ↑</small><b id="qColuna">0</b></button>
+        <button class="booster" data-booster="troca" title="Troca duas peças vizinhas de lugar, sem gastar jogada"><span>🔄</span><small>Trocar</small><b id="qTroca">0</b></button>
       </div>
       <div id="statusBooster" class="status-booster">Toque num reforço e depois numa peça.</div>
-      <div class="jogo-acoes">
-        <button class="btn-mini" id="btnPausa">⏸️ Pausa</button>
-        <button class="btn-mini" id="btnMudoJogo" title="Desligar ou ligar todo o som">🔊</button>
-        <button class="btn-mini" id="btnMusicaJogo" title="Desligar a música">🎵</button>
-        <button class="btn-mini" id="btnVolumeJogo" title="Música e volume">🎚️ Volume</button>
-      </div>
     </aside>
   </div>
 </section>
