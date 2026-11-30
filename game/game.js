@@ -599,7 +599,7 @@ function render(inicial = false) {
       els.set(it.id, el);
       const r0 = inicial ? r - N : (it.de !== undefined ? it.de : r);
       el.style.setProperty("--r", r0); el.style.setProperty("--c", c);
-      if (inicial) el.style.transitionDuration = (0.35 + c * 0.03) + "s";
+      if (inicial) el.style.transitionDuration = "0.45s"; // todas as colunas caem juntas, reto de cima para baixo
       void el.offsetWidth;
       delete it.de;
     }
