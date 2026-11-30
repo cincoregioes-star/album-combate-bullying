@@ -84,8 +84,16 @@
     try{
       const r = await rpc('cbp_aluno_reinicio_status', { p_codigo: codigo(), p_device: device() });
       if(r && r.ok && r.autorizado && typeof window.zerarProgressoLocal === 'function'){
+        // antes de zerar, manda uma cópia do progresso para ficar guardada no painel do professor
+        const copia = { data: new Date().toISOString(), itens: {} };
+        Object.keys(localStorage).forEach(k => {
+          if(k === 'album_combate_bullying_36_v1' || k === 'cb_pagina_36' || /^cb_(missao_|simulados|atividade|pesquisa|resgate|progresso|concluintes)/.test(k)) copia.itens[k] = localStorage.getItem(k);
+        });
+        let feito;
+        try{ feito = await rpc('cbp_aluno_reinicio_feito', { p_codigo: codigo(), p_device: device(), p_copia: copia }); }
+        catch(e){ try{ feito = await rpc('cbp_aluno_reinicio_feito', { p_codigo: codigo(), p_device: device() }); }catch(e2){ feito = null; } }
+        if(!feito || !feito.ok){ conferindo = false; return; } // sem confirmação do painel, não apaga nada (tenta de novo depois)
         window.zerarProgressoLocal();
-        try{ await rpc('cbp_aluno_reinicio_feito', { p_codigo: codigo(), p_device: device() }); }catch(e){}
         localStorage.removeItem(K_PED);
         sessionStorage.setItem('cb_reiniciado_aviso', '1');
         location.reload();

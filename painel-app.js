@@ -85,6 +85,7 @@ const Painel = (function(){
     try{
       dados = await rpc('cbp_painel', { p_token: sessao.token });
       try{ pesquisas = indexarPesquisas(await rpc('cbp_pesquisas_resumo', { p_token: sessao.token })); }catch(e){ pesquisas = {}; }
+      try{ historico = await rpc('cbp_historico_reinicios', { p_token: sessao.token }); if(!Array.isArray(historico)) historico = []; }catch(e){ historico = []; }
       try{ pedidos = await rpc('cbp_pedidos_reinicio', { p_token: sessao.token }); pedidosOk = Array.isArray(pedidos); if(!pedidosOk) pedidos = []; }catch(e){ pedidos = []; pedidosOk = false; }
       $('quem').textContent = `${dados.nome} · ${dados.perfil === 'secretaria' ? 'Secretaria (todas as escolas)' : 'Escola'}`;
       render(); mostrar('painel');
@@ -92,20 +93,39 @@ const Painel = (function(){
   }
 
   // ---------- pedidos de reinício do álbum ----------
-  let pedidos = [], pedidosOk = true;
+  let pedidos = [], pedidosOk = true, historico = [];
   function renderPedidos(){
     const box = $('areaPedidos'); if(!box) return;
     box.classList.remove('oculto');
     if(!pedidosOk){ box.innerHTML = `<h2>🔄 Pedidos para reiniciar o álbum</h2><p class="muted">⚠️ Os pedidos ainda não estão ativados no banco. No Supabase, abra o <b>SQL Editor</b>, cole o conteúdo do arquivo <code>supabase/PAINEL_PILOTO_v4.sql</code> e clique em <b>Run</b>. Depois clique em ↻ Atualizar.</p>`; return; }
-    if(!pedidos.length){ box.innerHTML = `<h2>🔄 Pedidos para reiniciar o álbum</h2><p class="muted">Nenhum pedido no momento. Quando um aluno pedir pelo app (menu ☰ Mais → 🔒 Pedir ao professor para reiniciar), o pedido aparece aqui com os botões Autorizar e Recusar.</p>`; return; }
+    if(!pedidos.length){ box.innerHTML = `<h2>🔄 Pedidos para reiniciar o álbum</h2><p class="muted">Nenhum pedido no momento. Quando um aluno pedir pelo app (menu ☰ Mais → 🔒 Pedir ao professor para reiniciar), o pedido aparece aqui com os botões Autorizar e Recusar.</p>` + blocoHistorico(); return; }
     const n = nomes();
     box.innerHTML = `<h2>🔄 Pedidos para reiniciar o álbum (${pedidos.length})</h2>
-      <p class="muted peq">O aluno pediu pelo app. Se autorizar, o aparelho dele apaga todo o progresso (álbum, simulados, missões e game) na próxima vez que abrir com internet.</p>
+      <p class="muted peq">O aluno pediu pelo app. Se autorizar, o aparelho dele apaga todo o progresso (álbum, simulados, missões e game) na próxima vez que abrir com internet. Antes de apagar, uma cópia fica guardada no histórico abaixo.</p>
       ${pedidos.map(p => `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--borda);padding:10px 0">
           <div><b>nº ${p.numero}</b> · <code>${esc(p.codigo)}</code>${n[p.id] ? ' · <b>' + esc(n[p.id]) + '</b>' : ''}<br>
           <span class="muted peq">${esc(p.escola)} · ${esc(p.turma)} · ${p.figurinhas}/36 figurinhas · pedido ${quando(p.pedido_em)}</span></div>
           ${p.autorizado ? '<span class="muted peq">✅ Autorizado — aguardando o aparelho abrir</span>'
-            : `<div class="linha"><button class="mini perigo" onclick="Painel.responderReinicio('${p.id}', true)">Autorizar</button><button class="mini" onclick="Painel.responderReinicio('${p.id}', false)">Recusar</button></div>`}</div>`).join('')}`;
+            : `<div class="linha"><button class="mini perigo" onclick="Painel.responderReinicio('${p.id}', true)">Autorizar</button><button class="mini" onclick="Painel.responderReinicio('${p.id}', false)">Recusar</button></div>`}</div>`).join('')}` + blocoHistorico();
+  }
+  function blocoHistorico(){
+    if(!historico.length) return '';
+    const n = nomes();
+    return `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">📜 Histórico de reinícios (${historico.length}) — progresso guardado antes de zerar</summary>
+      ${historico.map(h => `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--borda);padding:10px 0">
+        <div><b>nº ${h.numero}</b> · <code>${esc(h.codigo)}</code>${n[h.aluno] ? ' · <b>' + esc(n[h.aluno]) + '</b>' : ''}<br>
+        <span class="muted peq">${esc(h.escola)} · ${esc(h.turma)} · reiniciado em ${new Date(h.feito_em).toLocaleString('pt-BR')}${h.autorizado_por ? ' · autorizado por ' + esc(h.autorizado_por) : ''}</span><br>
+        <span class="peq">Tinha: <b>${h.figurinhas}/36</b> figurinhas · <b>${h.simulados}</b> simulados · <b>${h.pacotes}</b> pacotes${h.ultimo_uso ? ' · último uso ' + new Date(h.ultimo_uso).toLocaleDateString('pt-BR') : ''}</span></div>
+        ${h.tem_copia ? `<button class="mini" onclick="Painel.baixarCopia('${h.id}', '${esc(h.codigo)}')">⬇ Cópia completa</button>` : ''}</div>`).join('')}</details>`;
+  }
+  async function baixarCopia(id, cod){
+    try{
+      const r = await rpc('cbp_copia_reinicio', { p_token: sessao.token, p_id: id });
+      if(!r || !r.ok || !r.copia){ alert((r && r.erro) || 'Cópia não encontrada.'); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(r.copia, null, 2)], { type: 'application/json' }));
+      a.download = `progresso_${cod}_${(r.copia.data || '').slice(0, 10)}.json`; a.click();
+    }catch(e){ alert(e.message); }
   }
   async function responderReinicio(id, autorizar){
     if(autorizar && !confirm('Autorizar? Todo o progresso deste aluno no aparelho será apagado e não tem como desfazer.')) return;
@@ -369,5 +389,5 @@ const Painel = (function(){
     if(sessao) carregar(); else mostrar('login');
   }
 
-  return { responderReinicio, abrirLancamento, tipoLanc: trocarTipo, digitarLanc, desfazerLanc, exportarTudo, relatorio, certificados, entrar, sair, abrirSenha, trocarSenha, carregar, mostrar, criarEscola, criarTurma, criarLogin, addAluno, liberar, excluirTurma, cartoes, csv, nome: salvarNome };
+  return { responderReinicio, baixarCopia, abrirLancamento, tipoLanc: trocarTipo, digitarLanc, desfazerLanc, exportarTudo, relatorio, certificados, entrar, sair, abrirSenha, trocarSenha, carregar, mostrar, criarEscola, criarTurma, criarLogin, addAluno, liberar, excluirTurma, cartoes, csv, nome: salvarNome };
 })();
