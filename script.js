@@ -725,22 +725,45 @@ function zerarProgressoLocal(){
   });
   try{ sessionStorage.clear(); }catch(e){}
 }
-/* Só o professor pode reiniciar: ele digita o usuário e a senha do painel neste aparelho. */
+/* Reiniciar: o aluno PEDE ao professor; o professor autoriza no painel e o aparelho é zerado sozinho.
+   (Se o professor estiver junto, ele também pode autorizar aqui com o login do painel.) */
 function confirmarReinicio(){
   if(typeof cbAlternarMenu === "function") cbAlternarMenu(false);
-  const campo = "font-size:1.05rem;padding:10px;border-radius:10px;border:2px solid #f59e0b;text-align:center;width:min(260px,92%);margin:4px 0";
-  modal(`<div class="dx13-card" style="text-align:center">
-    <h2>🔒 Reiniciar com o professor</h2>
-    <p>Só o <b>professor</b> pode reiniciar. Isso apaga <b>todo o progresso deste aparelho</b>: álbum, figurinhas, pacotes, simulados, missões e o game.</p>
-    <p>Chame seu professor para digitar o <b>usuário e a senha do painel</b>:</p>
-    <input id="cbProfUsuario" autocomplete="off" autocapitalize="none" placeholder="Usuário do professor" style="${campo}"><br>
-    <input id="cbProfSenha" type="password" autocomplete="new-password" placeholder="Senha" style="${campo}">
-    <p id="cbProfMsg" style="min-height:1.3em;color:#fca5a5;font-weight:700;margin:6px 0"></p>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-      <button class="btn" onclick="fecharModal()">Cancelar</button>
-      <button class="btn" id="cbProfOk" style="background:#b91c1c;color:#fff" onclick="executarReinicio()">Autorizar e reiniciar</button>
-    </div></div>`);
+  const info = typeof window.cbpReinicioInfo === "function" ? window.cbpReinicioInfo() : { ativo: false };
+  let corpo;
+  if(info.pedidoEm){
+    corpo = `<p>✅ Seu pedido foi enviado em <b>${new Date(info.pedidoEm).toLocaleString("pt-BR")}</b>.</p>
+      <p>Assim que o professor autorizar no painel, o álbum reinicia sozinho quando você abrir com internet.</p>
+      <button class="btn" onclick="fecharModal()">Ok</button>`;
+  } else if(info.ativo && !info.temCodigo){
+    corpo = `<p>Para pedir, primeiro digite o <b>código do aluno</b> que está no seu cartão.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" onclick="fecharModal()">Cancelar</button>
+      <button class="btn" onclick="fecharModal();window.cbpAbrirCodigo&&window.cbpAbrirCodigo()">🔑 Digitar código</button></div>`;
+  } else if(info.ativo){
+    corpo = `<p>O pedido vai para o <b>painel do professor</b>. Quando ele autorizar, <b>todo o progresso deste aparelho</b> será apagado: álbum, figurinhas, pacotes, simulados, missões e o game.</p>
+      <p id="cbPedMsg" style="min-height:1.3em;color:#fca5a5;font-weight:700;margin:6px 0"></p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" onclick="fecharModal()">Cancelar</button>
+      <button class="btn" id="cbPedOk" onclick="enviarPedidoReinicio()">📨 Enviar pedido ao professor</button></div>`;
+  } else {
+    corpo = `<p>Só o professor pode reiniciar o álbum. Fale com ele.</p><button class="btn" onclick="fecharModal()">Ok</button>`;
+  }
+  const presente = info.ativo ? `<details style="margin-top:16px;font-size:.9rem;opacity:.9"><summary style="cursor:pointer">👩‍🏫 O professor está aqui? Autorizar neste aparelho</summary>
+      <input id="cbProfUsuario" autocomplete="off" autocapitalize="none" placeholder="Usuário do professor" style="${CAMPO_PROF}"><br>
+      <input id="cbProfSenha" type="password" autocomplete="new-password" placeholder="Senha" style="${CAMPO_PROF}">
+      <p id="cbProfMsg" style="min-height:1.3em;color:#fca5a5;font-weight:700;margin:6px 0"></p>
+      <button class="btn" id="cbProfOk" style="background:#b91c1c;color:#fff" onclick="executarReinicio()">Autorizar e reiniciar</button></details>` : "";
+  modal(`<div class="dx13-card" style="text-align:center"><h2>🔒 Pedir ao professor para reiniciar</h2>${corpo}${presente}</div>`);
 }
+const CAMPO_PROF = "font-size:1rem;padding:9px;border-radius:10px;border:2px solid #f59e0b;text-align:center;width:min(260px,92%);margin:4px 0";
+async function enviarPedidoReinicio(){
+  const msg = document.getElementById("cbPedMsg"), ok = document.getElementById("cbPedOk");
+  ok.disabled = true; msg.style.color = "#fde68a"; msg.textContent = "Enviando...";
+  const r = await window.cbpPedirReinicio();
+  if(!r.ok){ ok.disabled = false; msg.style.color = "#fca5a5"; msg.textContent = r.erro === "sem_codigo" ? "Digite o código do aluno primeiro." : r.erro; return; }
+  confirmarReinicio();
+}
+window.enviarPedidoReinicio = enviarPedidoReinicio;
+window.zerarProgressoLocal = zerarProgressoLocal;
 async function executarReinicio(){
   const u = document.getElementById("cbProfUsuario"), s = document.getElementById("cbProfSenha"), msg = document.getElementById("cbProfMsg"), ok = document.getElementById("cbProfOk");
   if(!u || !s) return;
@@ -751,6 +774,7 @@ async function executarReinicio(){
   s.value = "";
   if(!r.ok){ ok.disabled = false; msg.style.color = "#fca5a5"; msg.textContent = r.erro; return; }
   zerarProgressoLocal();
+  localStorage.removeItem("cbp_reinicio_pedido_v1");
   estado=estadoInicial();
   paginaAtual=1;
   salvar();

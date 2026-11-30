@@ -85,9 +85,34 @@ const Painel = (function(){
     try{
       dados = await rpc('cbp_painel', { p_token: sessao.token });
       try{ pesquisas = indexarPesquisas(await rpc('cbp_pesquisas_resumo', { p_token: sessao.token })); }catch(e){ pesquisas = {}; }
+      try{ pedidos = await rpc('cbp_pedidos_reinicio', { p_token: sessao.token }); if(!Array.isArray(pedidos)) pedidos = []; }catch(e){ pedidos = []; }
       $('quem').textContent = `${dados.nome} · ${dados.perfil === 'secretaria' ? 'Secretaria (todas as escolas)' : 'Escola'}`;
       render(); mostrar('painel');
     }catch(e){ alert(e.message); }
+  }
+
+  // ---------- pedidos de reinício do álbum ----------
+  let pedidos = [];
+  function renderPedidos(){
+    const box = $('areaPedidos'); if(!box) return;
+    box.classList.toggle('oculto', !pedidos.length);
+    if(!pedidos.length){ box.innerHTML = ''; return; }
+    const n = nomes();
+    box.innerHTML = `<h2>🔄 Pedidos para reiniciar o álbum (${pedidos.length})</h2>
+      <p class="muted peq">O aluno pediu pelo app. Se autorizar, o aparelho dele apaga todo o progresso (álbum, simulados, missões e game) na próxima vez que abrir com internet.</p>
+      ${pedidos.map(p => `<div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--borda);padding:10px 0">
+          <div><b>nº ${p.numero}</b> · <code>${esc(p.codigo)}</code>${n[p.id] ? ' · <b>' + esc(n[p.id]) + '</b>' : ''}<br>
+          <span class="muted peq">${esc(p.escola)} · ${esc(p.turma)} · ${p.figurinhas}/36 figurinhas · pedido ${quando(p.pedido_em)}</span></div>
+          ${p.autorizado ? '<span class="muted peq">✅ Autorizado — aguardando o aparelho abrir</span>'
+            : `<div class="linha"><button class="mini perigo" onclick="Painel.responderReinicio('${p.id}', true)">Autorizar</button><button class="mini" onclick="Painel.responderReinicio('${p.id}', false)">Recusar</button></div>`}</div>`).join('')}`;
+  }
+  async function responderReinicio(id, autorizar){
+    if(autorizar && !confirm('Autorizar? Todo o progresso deste aluno no aparelho será apagado e não tem como desfazer.')) return;
+    try{
+      const r = await rpc('cbp_responder_reinicio', { p_token: sessao.token, p_aluno: id, p_autorizar: autorizar });
+      if(!r || !r.ok){ alert((r && r.erro) || 'Não foi possível responder.'); }
+    }catch(e){ alert(e.message); }
+    await carregar();
   }
 
   // ---------- nomes só neste navegador ----------
@@ -115,6 +140,7 @@ const Painel = (function(){
   }
 
   function render(){
+    renderPedidos();
     const sec = dados.perfil === 'secretaria';
     $('areaSecretaria').classList.toggle('oculto', !sec);
     const todos = dados.escolas.flatMap(e => e.turmas.flatMap(t => t.alunos));
@@ -342,5 +368,5 @@ const Painel = (function(){
     if(sessao) carregar(); else mostrar('login');
   }
 
-  return { abrirLancamento, tipoLanc: trocarTipo, digitarLanc, desfazerLanc, exportarTudo, relatorio, certificados, entrar, sair, abrirSenha, trocarSenha, carregar, mostrar, criarEscola, criarTurma, criarLogin, addAluno, liberar, excluirTurma, cartoes, csv, nome: salvarNome };
+  return { responderReinicio, abrirLancamento, tipoLanc: trocarTipo, digitarLanc, desfazerLanc, exportarTudo, relatorio, certificados, entrar, sair, abrirSenha, trocarSenha, carregar, mostrar, criarEscola, criarTurma, criarLogin, addAluno, liberar, excluirTurma, cartoes, csv, nome: salvarNome };
 })();

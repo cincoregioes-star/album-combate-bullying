@@ -64,6 +64,41 @@
     return { ok: true, nome: r.nome };
   };
 
+  /* ---------- pedido de reinício pelo painel ---------- */
+  const K_PED = 'cbp_reinicio_pedido_v1';
+  window.cbpReinicioInfo = () => ({ ativo: ATIVO, temCodigo: !!codigo(), pedidoEm: localStorage.getItem(K_PED) });
+  window.cbpPedirReinicio = async function(){
+    if(!ATIVO) return { ok: false, erro: 'O painel do professor não está ativado.' };
+    if(!codigo()) return { ok: false, erro: 'sem_codigo' };
+    let r;
+    try{ r = await rpc('cbp_aluno_pedir_reinicio', { p_codigo: codigo(), p_device: device() }); }
+    catch(e){ return { ok: false, erro: navigator.onLine ? 'O painel ainda não recebe pedidos. Avise o professor.' : 'Sem internet. Tente de novo quando estiver conectado.' }; }
+    if(!r || !r.ok) return { ok: false, erro: 'Não foi possível enviar. Confira o código do aluno.' };
+    localStorage.setItem(K_PED, new Date().toISOString());
+    return { ok: true };
+  };
+  let conferindo = false;
+  async function conferirReinicio(){
+    if(!ATIVO || !codigo() || !localStorage.getItem(K_PED) || conferindo || !navigator.onLine) return;
+    conferindo = true;
+    try{
+      const r = await rpc('cbp_aluno_reinicio_status', { p_codigo: codigo(), p_device: device() });
+      if(r && r.ok && r.autorizado && typeof window.zerarProgressoLocal === 'function'){
+        window.zerarProgressoLocal();
+        try{ await rpc('cbp_aluno_reinicio_feito', { p_codigo: codigo(), p_device: device() }); }catch(e){}
+        localStorage.removeItem(K_PED);
+        sessionStorage.setItem('cb_reiniciado_aviso', '1');
+        location.reload();
+        return;
+      }
+      if(r && r.ok && !r.pedido){
+        localStorage.removeItem(K_PED);
+        if(typeof modal === 'function') modal(`<div class="dx13-card" style="text-align:center"><h2>Pedido não autorizado</h2><p>O professor não autorizou reiniciar o álbum. Seu progresso continua salvo.</p><button class="btn" onclick="fecharModal()">Entendi</button></div>`);
+      }
+    }catch(e){}
+    conferindo = false;
+  }
+
   window.cbpTrocarCodigo = function(){
     if(!confirm('Tirar o código deste aparelho? O álbum continua salvo; depois é só digitar o código novo.')) return;
     esquecerCodigo(); abrirCodigo();
@@ -137,6 +172,13 @@
   function iniciar(){
     atualizarBotoes();
     if(codigoDaUrl() && !codigo()) abrirCodigo();
+    if(sessionStorage.getItem('cb_reiniciado_aviso')){
+      sessionStorage.removeItem('cb_reiniciado_aviso');
+      if(typeof modal === 'function') modal(`<div class="dx13-card" style="text-align:center"><h2>Álbum reiniciado</h2><p>O professor autorizou e o seu álbum foi reiniciado. Bom recomeço!</p><button class="btn" onclick="fecharModal()">Começar</button></div>`);
+    }
+    conferirReinicio();
+    setInterval(conferirReinicio, 60000);
+    window.addEventListener('online', conferirReinicio);
     enviar(false);
     setInterval(() => enviar(false), 30000);
     window.addEventListener('online', () => enviar(false));
