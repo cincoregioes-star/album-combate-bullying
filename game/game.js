@@ -301,7 +301,11 @@ const MUSICAS = [
   { arq: "audio/fundo.mp3",   nome: "Trilha original 1" },
   { arq: "audio/fundo-2.mp3", nome: "Trilha original 2" },
   { arq: "audio/fundo-3.mp3", nome: "Trilha original 3" },
-  { arq: "audio/fundo-4.mp3", nome: "Trilha original 4" }
+  { arq: "audio/fundo-4.mp3", nome: "Trilha original 4" },
+  { arq: "audio/musica-heroica.mp3", nome: "Heroic Adventure Theme" },
+  { arq: "audio/musica-tropical.mp3", nome: "Tropical Quest Run" },
+  { arq: "audio/musica-sertao.mp3", nome: "Sertão Flash Groove" },
+  { arq: "audio/musica-nove-e-quinze.mp3", nome: "Quarter Past Nine" }
 ];
 const faixaAuto = () => G && G.diario ? new Date().getDate() % MUSICAS.length : ((G && G.n) || 0) % MUSICAS.length;
 const faixaDaFase = () => { const f = save.faixa; return Number.isInteger(f) && f >= 0 && f < MUSICAS.length ? f : faixaAuto(); };
