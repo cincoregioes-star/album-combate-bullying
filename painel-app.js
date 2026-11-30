@@ -85,18 +85,19 @@ const Painel = (function(){
     try{
       dados = await rpc('cbp_painel', { p_token: sessao.token });
       try{ pesquisas = indexarPesquisas(await rpc('cbp_pesquisas_resumo', { p_token: sessao.token })); }catch(e){ pesquisas = {}; }
-      try{ pedidos = await rpc('cbp_pedidos_reinicio', { p_token: sessao.token }); if(!Array.isArray(pedidos)) pedidos = []; }catch(e){ pedidos = []; }
+      try{ pedidos = await rpc('cbp_pedidos_reinicio', { p_token: sessao.token }); pedidosOk = Array.isArray(pedidos); if(!pedidosOk) pedidos = []; }catch(e){ pedidos = []; pedidosOk = false; }
       $('quem').textContent = `${dados.nome} · ${dados.perfil === 'secretaria' ? 'Secretaria (todas as escolas)' : 'Escola'}`;
       render(); mostrar('painel');
     }catch(e){ alert(e.message); }
   }
 
   // ---------- pedidos de reinício do álbum ----------
-  let pedidos = [];
+  let pedidos = [], pedidosOk = true;
   function renderPedidos(){
     const box = $('areaPedidos'); if(!box) return;
-    box.classList.toggle('oculto', !pedidos.length);
-    if(!pedidos.length){ box.innerHTML = ''; return; }
+    box.classList.remove('oculto');
+    if(!pedidosOk){ box.innerHTML = `<h2>🔄 Pedidos para reiniciar o álbum</h2><p class="muted">⚠️ Os pedidos ainda não estão ativados no banco. No Supabase, abra o <b>SQL Editor</b>, cole o conteúdo do arquivo <code>supabase/PAINEL_PILOTO_v4.sql</code> e clique em <b>Run</b>. Depois clique em ↻ Atualizar.</p>`; return; }
+    if(!pedidos.length){ box.innerHTML = `<h2>🔄 Pedidos para reiniciar o álbum</h2><p class="muted">Nenhum pedido no momento. Quando um aluno pedir pelo app (menu ☰ Mais → 🔒 Pedir ao professor para reiniciar), o pedido aparece aqui com os botões Autorizar e Recusar.</p>`; return; }
     const n = nomes();
     box.innerHTML = `<h2>🔄 Pedidos para reiniciar o álbum (${pedidos.length})</h2>
       <p class="muted peq">O aluno pediu pelo app. Se autorizar, o aparelho dele apaga todo o progresso (álbum, simulados, missões e game) na próxima vez que abrir com internet.</p>
