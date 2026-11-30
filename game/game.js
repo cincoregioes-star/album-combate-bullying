@@ -318,14 +318,22 @@ const SOM = {
   estrela: i => tom(880 + i * 220, 0.25, "triangle", 0.18)
 };
 /* ---------- Música de fundo: toca SÓ durante a fase ----------
-   As músicas formam uma sequência (1ª → 2ª → 3ª → 4ª → volta à 1ª). Quando o jogador sai da fase,
-   pausa, desliga o som ou fecha o jogo, a posição fica salva e a música CONTINUA de onde parou. */
+   UMA música por fase: fase 1 → música 1, fase 2 → música 2 ... (depois da 10ª, recomeça a lista).
+   Cada fase nova começa a sua música do início; dentro da fase ela fica repetindo.
+   Se o jogador pausar, desligar o som ou sair do app no meio da fase, a música CONTINUA de onde parou. */
 let musicaFade = null, ultimoSalvarMusica = 0;
 // 1 fundo original · 2 Christmas Background · 3 The Measured Result · 4 The Map Unfolds · 5 Sertão dos Pequenos
 // 6 Tropical Quest Run · 7 Puzzle Pop Bouncers · 8 Sertão Flash Groove · 9 Quarter Past Nine · 10 Heroic Adventure Theme
 const MUSICAS = ["audio/fundo.mp3"].concat([2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `audio/fundo-${n}.mp3`));
 const musicaPermitida = () => save.musica && !save.mudo && save.volMusica > 0;
 const dentroDaFase = () => !!(G && !G.terminou && !G.pausado && $("telaJogo").classList.contains("ativa") && !document.hidden);
+const faixaDaFase = () => G && G.diario ? new Date().getDate() % MUSICAS.length : ((G && G.n) || 0) % MUSICAS.length;
+function musicaDaNovaFase() { // chamada ao começar (ou recomeçar) uma fase
+  const f = faixaDaFase(); save.musicaPos = { f, t: 0 }; salvar();
+  const m = $("musica"); clearInterval(musicaFade);
+  if (!m.paused) m.pause();
+  if (m.dataset.faixa === MUSICAS[f]) { try { m.currentTime = 0; } catch (e) {} }
+}
 const posMusica = () => { if (!save.musicaPos || typeof save.musicaPos.f !== "number") save.musicaPos = { f: 0, t: 0 }; return save.musicaPos; };
 /* A faixa é carregada inteira na memória (blob): assim dá para continuar do ponto salvo em qualquer lugar
    (site com cache offline, app do celular e arquivo único), onde o <audio> nem sempre consegue "pular" no arquivo. */
@@ -337,7 +345,7 @@ function blobDaFaixa(faixa) {
 }
 async function prepararFaixa() {
   const m = $("musica"), p = posMusica(), faixa = MUSICAS[p.f % MUSICAS.length];
-  m.loop = false;
+  m.loop = true; // a música da fase fica repetindo até a fase acabar
   if (m.dataset.faixa === faixa) return;
   m.dataset.faixa = faixa;
   const url = await blobDaFaixa(faixa);
@@ -350,16 +358,12 @@ async function prepararFaixa() {
   });
 }
 function guardarPosicaoMusica() {
-  const m = $("musica"); if (!m.dataset.faixa || !m.currentTime) return;
+  const m = $("musica"); if (!m.dataset.faixa || !m.currentTime || m.dataset.faixa !== MUSICAS[posMusica().f % MUSICAS.length]) return;
   posMusica().t = Math.floor(m.currentTime * 10) / 10; salvar();
 }
 function instalarSequenciaMusical() {
-  const m = $("musica"); m.loop = false; m.removeAttribute("loop");
+  const m = $("musica"); m.loop = true;
   m.addEventListener("timeupdate", () => { const agora = Date.now(); if (agora - ultimoSalvarMusica > 3000) { ultimoSalvarMusica = agora; guardarPosicaoMusica(); } });
-  m.addEventListener("ended", () => { // terminou a faixa: passa para a próxima da sequência
-    const p = posMusica(); p.f = (p.f + 1) % MUSICAS.length; p.t = 0; salvar();
-    prepararFaixa().then(() => { if (musicaPermitida() && dentroDaFase()) { const r = m.play(); if (r && r.catch) r.catch(() => {}); } });
-  });
   window.addEventListener("pagehide", guardarPosicaoMusica);
   document.addEventListener("visibilitychange", () => { if (document.hidden) guardarPosicaoMusica(); });
 }
@@ -548,6 +552,7 @@ function iniciarFase(n, Fx) {
   irPara("telaJogo");
   ajustarTabuleiro(); requestAnimationFrame(ajustarTabuleiro);
   definirCenario(F.pag);
+  musicaDaNovaFase();
   tocarMusicaFase(true);
   falarMascote(dicaInicialMascote(), "feliz");
   agendarDica();
