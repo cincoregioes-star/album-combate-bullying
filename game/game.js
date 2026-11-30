@@ -259,15 +259,41 @@ const ARQ = { acerto: "audio/acerto.mp3", ofensa: "audio/ofensa.mp3", fogos: "au
 const BUF = {};
 Object.keys(ARQ).forEach(k => { const a = new Audio(ATIVO(ARQ[k])); a.preload = "auto"; BUF[k] = a; });
 let ultimoArq = {};
+/* No celular, vários <audio> tocando juntos (acerto + combo + explosões) estouram o limite do aparelho
+   e alguns sons simplesmente não saem. Por isso os efeitos tocam pelo WebAudio, com os arquivos já
+   decodificados na memória: sem limite de sons simultâneos e sem atraso. O <audio> fica só de reserva. */
+const BUFAU = {}; let carregandoBuf = false;
+const DUR_MAX = { bomba: 2.4, fogos: 6, comboGrande: 4 }; // corta a cauda longa das explosões
+function carregarBuffers() {
+  const a = ctx(); if (!a || carregandoBuf) return; carregandoBuf = true;
+  Object.keys(ARQ).forEach(k => {
+    fetch(ATIVO(ARQ[k])).then(r => r.arrayBuffer())
+      .then(b => new Promise((ok, erro) => { const p = a.decodeAudioData(b, ok, erro); if (p && p.then) p.then(ok, erro); }))
+      .then(buf => { BUFAU[k] = buf; }).catch(() => {});
+  });
+}
 function tocarArq(k, vol = 0.8, vel = 1, intervalo = 0) {
   if (!efeitosLigados()) return;
   const agora = performance.now();
   if (intervalo && agora - (ultimoArq[k] || 0) < intervalo) return;
   ultimoArq[k] = agora;
+  const a = ctx();
+  if (a && !carregandoBuf) carregarBuffers();
+  if (a && a.state === "running" && BUFAU[k]) {
+    try {
+      const src = a.createBufferSource(), g = a.createGain(), t = a.currentTime;
+      src.buffer = BUFAU[k]; src.playbackRate.value = vel;
+      const v = Math.min(1, vol * save.volEfeitos); g.gain.setValueAtTime(v, t);
+      src.connect(g).connect(a.destination); src.start(t);
+      const max = DUR_MAX[k];
+      if (max && BUFAU[k].duration / vel > max) { g.gain.setValueAtTime(v, t + max - 0.4); g.gain.linearRampToValueAtTime(0.0001, t + max); try { src.stop(t + max + 0.05); } catch (e) {} }
+      return;
+    } catch (e) {}
+  }
   try {
-    const a = BUF[k].cloneNode(); a.volume = Math.min(1, vol * save.volEfeitos);
-    a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false;
-    a.playbackRate = vel; a.play().catch(() => {});
+    const el = BUF[k].cloneNode(); el.volume = Math.min(1, vol * save.volEfeitos);
+    el.preservesPitch = false; el.mozPreservesPitch = false; el.webkitPreservesPitch = false;
+    el.playbackRate = vel; el.play().catch(() => {});
   } catch (e) {}
 }
 const SOM = {
@@ -2375,6 +2401,7 @@ function ligar() {
   // se o navegador bloqueou a música no começo da fase, ela começa no primeiro toque dentro da fase
   const iniciarMusica = () => { if ($("musica").paused && dentroDaFase()) tocarMusicaFase(false); };
   document.addEventListener("pointerdown", iniciarMusica);
+  document.addEventListener("pointerdown", () => { ctx(); carregarBuffers(); }, { passive: true }); // libera o som dos efeitos no primeiro toque
   document.addEventListener("visibilitychange", () => {
     const m = $("musica");
     if (document.hidden) { m.pause(); if (ac && ac.state === "running") ac.suspend(); }
