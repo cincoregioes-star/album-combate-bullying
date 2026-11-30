@@ -274,9 +274,10 @@ const SOM = {
   clique: () => tocarArq("clique", 0.8, 1, 60),
   troca: () => tocarArq("clique", 0.7, 1, 60),
   arco: () => tocarArq("bomba", 0.95, 1, 300),
-  erro: () => { tom(200, 0.12, "square", 0.08); tom(150, 0.16, "square", 0.08, 0.1); },
+  erro: () => tocarArq("errada", 0.6, 1, 300), // mesmo som de erro dos simulados do álbum
   acerto: combo => tocarArq("acerto", 0.9, 1 + Math.min(combo - 1, 6) * 0.07),
-  especial: () => { ruido(0.35, 0.25, 900); tom(880, 0.2, "sawtooth", 0.06); },
+  especial: () => tocarArq("bomba", 0.7, 1.15, 120), // foguetes: explosão
+  estouroFoguete: () => tocarArq("bomba", 0.45, 1.35, 140),
   bomba: () => { ruido(0.5, 0.35, 300); tom(90, 0.3, "sine", 0.3); },
   ofensa: () => tocarArq("ofensa", 0.8, 1, 250),
   fogos: () => tocarArq("fogos", 0.9),
@@ -294,58 +295,9 @@ const SOM = {
    Começa (do início) quando a fase começa, para quando a fase termina (vitória ou derrota),
    fica em silêncio no menu, no mapa, na apresentação da fase e nas telas entre fases. */
 let musicaFade = null;
-/* Músicas do game, cada uma com o nome que aparece na tela.
-   No modo automático, cada fase toca uma música diferente (fases vizinhas nunca repetem).
-   No painel 🎚️ o aluno pode escolher uma música fixa. Para incluir outra, basta acrescentar uma linha aqui. */
-const MUSICAS = [
-  { arq: "audio/fundo.mp3",   nome: "Trilha original 1" },
-  { arq: "audio/fundo-2.mp3", nome: "Trilha original 2" },
-  { arq: "audio/fundo-3.mp3", nome: "Trilha original 3" },
-  { arq: "audio/fundo-4.mp3", nome: "Trilha original 4" },
-  { arq: "audio/musica-heroica.mp3", nome: "Heroic Adventure Theme" },
-  { arq: "audio/musica-tropical.mp3", nome: "Tropical Quest Run" },
-  { arq: "audio/musica-sertao.mp3", nome: "Sertão Flash Groove" },
-  { arq: "audio/musica-nove-e-quinze.mp3", nome: "Quarter Past Nine" },
-  { arq: "audio/musica-sertao-pequenos.mp3", nome: "Sertão dos Pequenos" }
-];
-/* Sequência automática: a música original (a 1ª da lista), depois 4 sorteadas, de novo a original,
-   mais 4 diferentes… até tocar todas; então volta para a original e sorteia uma nova rodada. */
-function faixaAuto() {
-  let m = save.seqMusica;
-  const outras = MUSICAS.map((_, k) => k).slice(1);
-  if (!m || !Array.isArray(m.fila) || typeof m.cont !== "number" || m.fila.some(k => k < 1 || k >= MUSICAS.length)) m = save.seqMusica = { fila: [], cont: 0 };
-  if (!m.fila.length && m.cont % 5 !== 0) m.cont = 0; // acabou a rodada: volta para a original
-  let f;
-  if (m.cont % 5 === 0 || !outras.length) f = 0;
-  else f = m.fila.shift();
-  if (f === 0 && !m.fila.length) m.fila = embaralhar(outras.slice()); // nova rodada sorteada
-  m.cont++;
-  salvar();
-  return f;
-}
-const faixaDaFase = () => { const f = save.faixa; return Number.isInteger(f) && f >= 0 && f < MUSICAS.length ? f : faixaAuto(); };
-let faixaTocando = -1;
-function mostrarMusicaTocando() {
-  const m = MUSICAS[faixaTocando]; if (!m) return;
-  let el = $("tocandoAgora");
-  if (!el) { el = document.createElement("div"); el.id = "tocandoAgora"; el.className = "tocando-agora"; document.body.appendChild(el); }
-  el.textContent = "🎵 " + m.nome;
-  el.classList.remove("mostra"); void el.offsetWidth; el.classList.add("mostra");
-  const n = $("musicaAtualNome"); if (n) n.textContent = m.nome;
-}
-function montarListaMusicas() {
-  const box = $("listaMusicas"); if (!box) return;
-  const escolhida = Number.isInteger(save.faixa) ? save.faixa : -1;
-  box.innerHTML = [`<button data-f="-1" class="${escolhida < 0 ? "ativa" : ""}">🔀 Automática <small>(original + 4 sorteadas, e repete)</small></button>`]
-    .concat(MUSICAS.map((m, k) => `<button data-f="${k}" class="${escolhida === k ? "ativa" : ""}">${k === faixaTocando ? "🔊" : "🎵"} ${esc(m.nome)}</button>`)).join("");
-  box.querySelectorAll("button").forEach(b => b.onclick = () => {
-    const f = +b.dataset.f; save.faixa = f < 0 ? null : f; salvar(); SOM.clique();
-    if (G) G.faixa = f < 0 ? (faixaTocando >= 0 ? faixaTocando : undefined) : f; // automática: continua a que está tocando
-    if (dentroDaFase() && musicaPermitida()) tocarMusicaFase(true);
-    montarListaMusicas();
-  });
-  const n = $("musicaAtualNome"); if (n) n.textContent = faixaTocando >= 0 ? MUSICAS[faixaTocando].nome : "—";
-}
+/* uma música diferente a cada fase (as 4 faixas se revezam; fases vizinhas nunca repetem) */
+const MUSICAS = ["audio/fundo.mp3", "audio/fundo-2.mp3", "audio/fundo-3.mp3", "audio/fundo-4.mp3"];
+const faixaDaFase = () => G && G.diario ? new Date().getDate() % MUSICAS.length : ((G && G.n) || 0) % MUSICAS.length;
 const musicaPermitida = () => save.musica && !save.mudo && save.volMusica > 0;
 const dentroDaFase = () => !!(G && !G.terminou && !G.pausado && $("telaJogo").classList.contains("ativa") && !document.hidden);
 function fadeMusica(alvo, ms, fim) {
@@ -356,17 +308,10 @@ function fadeMusica(alvo, ms, fim) {
 function tocarMusicaFase(doInicio = true) {
   const m = $("musica");
   if (!musicaPermitida() || !dentroDaFase()) return;
-  // cada fase escolhe a sua música UMA vez, na primeira vez que a música realmente toca
-  // (antes, se a fase começava com a história na tela, a escolha era pulada e tocava sempre a original)
-  if (G && G.faixa === undefined) { G.faixa = faixaDaFase(); doInicio = true; }
-  const k = G && G.faixa !== undefined ? G.faixa : faixaDaFase();
-  const faixa = MUSICAS[k].arq;
-  const trocou = m.dataset.faixa !== faixa;
-  if (trocou) { m.dataset.faixa = faixa; m.src = ATIVO(faixa); }
-  faixaTocando = k;
-  if (doInicio || trocou) {
+  if (doInicio) {
+    const faixa = MUSICAS[faixaDaFase()];
+    if (m.dataset.faixa !== faixa) { m.dataset.faixa = faixa; m.src = ATIVO(faixa); }
     try { m.currentTime = 0; } catch (e) {}
-    mostrarMusicaTocando(); montarListaMusicas();
   }
   m.volume = 0;
   const p = m.play(); if (p && p.catch) p.catch(() => {});
@@ -442,7 +387,7 @@ function instalarMenuConfig() {
     else { abrirMenuConfig(false); if (k === "volume") abrirPainelSom(); else if (k === "pausa") pausa(); else if (k === "ajuda") comoJogar(); else if (k === "sair") confirmarSair(); }
   });
 }
-function abrirPainelSom() { $("painelSom").classList.remove("escondido"); atualizarMusica(); montarListaMusicas(); }
+function abrirPainelSom() { $("painelSom").classList.remove("escondido"); atualizarMusica(); }
 function fecharPainelSom() { $("painelSom").classList.add("escondido"); }
 function alternarMudo() { save.mudo = !save.mudo; salvar(); atualizarMusica(); if (!save.mudo) SOM.clique(); }
 
@@ -486,23 +431,13 @@ function pontosFlutuantes(x, y, txt) {
   const p = document.createElement("span"); p.className = "pontos-flut"; p.textContent = txt;
   p.style.left = x + "px"; p.style.top = y + "px"; $("particulas").appendChild(p); setTimeout(() => p.remove(), 900 * LENTO * (LENTO > 1 ? 1.1 : 1));
 }
-/* As frases aparecem UMA DE CADA VEZ, em fila (se a fila crescer, cada uma dura menos) */
-const filaMsg = []; let msgRodando = false;
+/* As frases ficam empilhadas (até 2), meio transparentes, e cada uma dura 2 s */
 function mensagemCombo(txt) {
-  if (filaMsg.length >= 4) filaMsg.shift(); // não deixa a fila atrasar o jogo
-  filaMsg.push(txt);
-  if (!msgRodando) proximaMensagem();
-}
-function limparMensagens() { filaMsg.length = 0; msgRodando = false; const b = $("mensagemCombo"); if (b) b.innerHTML = ""; }
-function proximaMensagem() {
   const box = $("mensagemCombo");
-  if (!filaMsg.length || !box) { msgRodando = false; return; }
-  msgRodando = true;
-  box.innerHTML = "";
-  const m = document.createElement("div"); m.className = "msg"; m.textContent = filaMsg.shift();
+  const m = document.createElement("div"); m.className = "msg"; m.textContent = txt;
   box.appendChild(m);
-  const dur = filaMsg.length >= 2 ? 750 : filaMsg.length ? 1000 : 1500;
-  setTimeout(() => { m.classList.add("sai"); setTimeout(() => { m.remove(); proximaMensagem(); }, 200); }, dur);
+  while (box.children.length > 2) box.firstChild.remove();
+  setTimeout(() => m.remove(), 2000);
 }
 function confete() {
   const box = $("particulas"), cores = ["#facc15", "#f472b6", "#60a5fa", "#4ade80", "#c084fc", "#fb923c"];
@@ -524,7 +459,7 @@ const els = new Map(); // id -> elemento
 function novaPeca(tipo, extra) { return Object.assign({ id: uid++, k: "peca", tipo, esp: null, cor: 0 }, extra || {}); }
 
 function iniciarFase(n, Fx) {
-  cameraLenta(false); limparMensagens();
+  cameraLenta(false); $("mensagemCombo").innerHTML = "";
   const F = Fx || FASES[n];
   const layout = L[F.layout];
   G = {
@@ -569,41 +504,6 @@ function escolherFigurinha(pag) {
 
 function tipoAleatorio() { return rnd(G.F.tipos); }
 
-/* Quantos blocos (palavras) a fase tem. Cada palavra agora ocupa 2–3 casas, então são menos palavras. */
-const qtdBlocos = F => F && F.blocos ? Math.max(2, Math.ceil(F.blocos / 2)) : 0;
-const largPalavra = p => p.length <= 6 ? 2 : 3;
-function colocarBlocos(qtd, usadas) {
-  if (!qtd) return;
-  const palavras = embaralhar(PALAVRAS_BLOCO.slice());
-  let feitos = 0;
-  for (let n = 0; n < qtd; n++) {
-    const palavra = palavras[n % palavras.length], w = largPalavra(palavra);
-    const ops = [];
-    for (let r = 1; r < N - 1; r++) for (let c = 0; c + w <= N; c++) {
-      let ok = true;
-      for (let d = 0; d < w && ok; d++) {
-        const i = idx(r, c + d), it = G.grade[i];
-        // livre, ativa, peça comum e sem bloco colado em cima/baixo (deixa espaço para as peças passarem)
-        if (!G.ativo[i] || !it || it.k !== "peca" || usadas.has(i)) ok = false;
-        else if ([i - N, i + N].some(v => G.grade[v] && G.grade[v].k === "bloco")) ok = false;
-      }
-      if (ok && c > 0 && G.grade[idx(r, c - 1)] && G.grade[idx(r, c - 1)].k === "bloco") ok = false;
-      if (ok && c + w < N && G.grade[idx(r, c + w)] && G.grade[idx(r, c + w)].k === "bloco") ok = false;
-      if (ok) ops.push([r, c]);
-    }
-    if (!ops.length) continue;
-    const [r, c] = ops[rnd(ops.length)], g = uid++;
-    for (let d = 0; d < w; d++) {
-      const i = idx(r, c + d);
-      G.grade[i] = { id: uid++, k: "bloco", g, pos: d, w, hp: 3, palavra };
-      usadas.add(i);
-    }
-    feitos++;
-  }
-  return feitos;
-}
-const casasDoBloco = g => G.grade.map((x, i) => x && x.k === "bloco" && x.g === g ? i : -1).filter(i => i >= 0);
-
 function gerarGrade() {
   const F = G.F;
   for (let tent = 0; tent < 200; tent++) {
@@ -622,10 +522,8 @@ function gerarGrade() {
       const hp = F.hp ? F.hp[0] + rnd(F.hp[1] - F.hp[0] + 1) : 1;
       G.grade[candOf[k]] = { id: uid++, k: "ofensa", hp };
     }
-    // blocos de palavras: cada palavra ocupa 2 ou 3 casas lado a lado, para caber inteira no celular
-    const usadas = new Set(candOf.slice(0, k));
-    colocarBlocos(qtdBlocos(F), usadas);
-    const candCel = candOf.slice(k).filter(i => rowOf(i) > 0 && G.grade[i] && G.grade[i].k === "peca");
+    for (let j = 0; j < (F.blocos || 0) && k < candOf.length; j++, k++) G.grade[candOf[k]] = { id: uid++, k: "bloco", hp: 3, palavra: PALAVRAS_BLOCO[(j + rnd(PALAVRAS_BLOCO.length)) % PALAVRAS_BLOCO.length] };
+    const candCel = candOf.slice(k).filter(i => rowOf(i) > 0);
     for (let j = 0; j < (F.celulares || 0) && j < candCel.length; j++) G.grade[candCel[j]] = { id: uid++, k: "celular", hp: 1 };
     const resto = livres.filter(i => G.grade[i] && G.grade[i].k === "peca");
     embaralhar(resto);
@@ -633,7 +531,7 @@ function gerarGrade() {
     if (encontrarGrupos().length === 0 && haJogada()) break;
   }
   G.ofensasTotal = G.grade.filter(x => x && x.k === "ofensa").length;
-  G.blocosTotal = new Set(G.grade.filter(x => x && x.k === "bloco").map(x => x.g)).size;
+  G.blocosTotal = G.grade.filter(x => x && x.k === "bloco").length;
   G.correntesTotal = G.grade.filter(x => x && x.cor).length;
 }
 function criaTrinca(i, t) {
@@ -718,13 +616,9 @@ function desenharPeca(el, it, i) {
     const html = `<span class="ico">📱</span><i class="alerta-cel">!</i>`;
     if (el._h !== html) { el.innerHTML = html; el._h = html; }
   } else if (it.k === "bloco") {
-    if (it.pos) { cls += " bloco-cauda"; if (el._h !== "") { el.innerHTML = ""; el._h = ""; } } // a palavra é desenhada só na 1ª casa, com a largura toda
-    else {
-      cls += " bloco hp" + it.hp + " w" + (it.w || 1);
-      el.style.setProperty("--w", it.w || 1);
-      const html = `<span class="bloco-txt">${esc(it.palavra)}</span><i class="rachado"></i><i class="vida">${it.hp}</i>`;
-      if (el._h !== html) { el.innerHTML = html; el._h = html; }
-    }
+    cls += " bloco hp" + it.hp;
+    const html = `<span class="bloco-txt">${esc(it.palavra)}</span><i class="rachado"></i>`;
+    if (el._h !== html) { el.innerHTML = html; el._h = html; }
   } else if (it.k === "ofensa") {
     cls += " ofensa hp" + it.hp;
     const html = `<span class="ico">💢</span><i class="vida">${it.hp}</i>`;
@@ -778,7 +672,6 @@ function quebrarPontaBarreira(faixa, perto) {
   setTimeout(renderBarreiras, 120);
   return 90;
 }
-function centroBloco(casas) { const a = centroCasa(casas[0]), b = centroCasa(casas[casas.length - 1]); return { x: (a.x + b.x) / 2, y: a.y }; }
 function elDe(i) { const it = G.grade[i]; return it ? els.get(it.id) : null; }
 function centroCasa(i) {
   const tab = $("tabuleiro").getBoundingClientRect(), s = tab.width / N;
@@ -813,7 +706,7 @@ function textoObjetivo(o, F) {
   if (o.t === "coletar") return `Junte ${o.n} peças de ${PECAS[o.p].nome} ${PECAS[o.p].ico}`;
   if (o.t === "ofensa") return `Desfaça ${F ? F.ofensas : G.ofensasTotal} nuvens de ofensa 💢`;
   if (o.t === "celular") return `Desligue todos os celulares com mensagem ofensiva 📱 (eles se espalham!)`;
-  if (o.t === "bloco") return `Quebre ${F ? qtdBlocos(F) : G.blocosTotal} blocos de palavras que ferem 🧱 (3 combinações ao lado de cada palavra)`;
+  if (o.t === "bloco") return `Quebre ${F ? F.blocos : G.blocosTotal} blocos de palavras que ferem 🧱 (3 combinações ao lado de cada um)`;
   if (o.t === "barreira") return `Derrube ${F ? contarBarreira(F) : G.barreirasTotal} blocos das barreiras 🎀 (cada combinação ao lado quebra a ponta da faixa)`;
   return `Quebre ${F ? F.correntes : G.correntesTotal} correntes do silêncio ⛓️`;
 }
@@ -969,7 +862,7 @@ function area(i, raio) {
 const alcancavel = i => G.ativo[i] || !!G.bar[i]; // explosões também atingem as barreiras
 const linha = r => Array.from({ length: N }, (_, c) => idx(r, c)).filter(alcancavel);
 const coluna = c => Array.from({ length: N }, (_, r) => idx(r, c)).filter(alcancavel);
-const colunaGravidade = c => Array.from({ length: N }, (_, r) => idx(r, c)).filter(i => G.ativo[i] && !(G.grade[i] && G.grade[i].k === "bloco")); // os blocos de palavras ficam parados; as peças passam por trás
+const colunaGravidade = c => Array.from({ length: N }, (_, r) => idx(r, c)).filter(i => G.ativo[i]);
 function diagonais(i) {
   const r0 = rowOf(i), c0 = colOf(i), out = [i];
   [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([dr, dc]) => { for (let k = 1; k < N; k++) { const r = r0 + dr * k, c = c0 + dc * k; if (r < 0 || r >= N || c < 0 || c >= N) break; if (alcancavel(idx(r, c))) out.push(idx(r, c)); } });
@@ -1008,7 +901,7 @@ function lancarFoguete(i, dr, dc, passo) {
     { transform: `translate(calc(-50% + ${dc * s * 0.6}px), calc(-50% + ${dr * s * 0.6}px)) rotate(${ang}deg) scale(1.1)`, offset: Math.min(0.3, 0.6 / k) },
     { transform: `translate(calc(-50% + ${dc * k * s}px), calc(-50% + ${dr * k * s}px)) rotate(${ang}deg) scale(1)` }
   ], { duration: dur, easing: "linear", fill: "forwards" });
-  setTimeout(() => f.remove(), dur + 40);
+  setTimeout(() => { f.remove(); SOM.estouroFoguete(); const b = centroCasa((rowOf(i) + dr * k) * N + colOf(i) + dc * k); particulas(b.x, b.y, "💥", 3); }, dur + 40);
   return dur;
 }
 async function onda(origem, casas, dirs, ritmo = 1, protegidos = new Set()) {
@@ -1060,7 +953,7 @@ async function limpar(inicial, { protegidos = new Set(), adjacentes = [], combo 
   adjacentes.forEach(i => vizinhos(i).forEach(j => { const x = G.grade[j]; if ((x && (x.k === "ofensa" || x.k === "celular" || x.k === "bloco")) || G.bar[j]) alvo.add(j); }));
 
   let ganho = 0, removidos = [];
-  const batidasBarreira = [], blocosBatidos = new Set();
+  const batidasBarreira = [];
   alvo.forEach(i => {
     if (G.bar[i] && !protegidos.has(i)) { batidasBarreira.push(i); return; }
     const it = G.grade[i]; if (!it || protegidos.has(i)) return;
@@ -1068,15 +961,9 @@ async function limpar(inicial, { protegidos = new Set(), adjacentes = [], combo 
     if (it.k === "celular") {
       G.celularesQuebrados++; G.celularAtingido = true; ganho += 80 * combo; removidos.push(i); SOM.ofensa(); particulas(p.x, p.y, "📵", 4);
     } else if (it.k === "bloco") {
-      // a palavra inteira (2–3 casas) leva UM golpe por combinação
-      if (blocosBatidos.has(it.g)) return;
-      blocosBatidos.add(it.g);
-      const casas = casasDoBloco(it.g);
-      casas.forEach(j => G.grade[j].hp--);
-      ganho += 30 * combo; SOM.ofensa();
-      const cab = G.grade[casas[0]], elc = els.get(cab.id), pc = centroBloco(casas);
-      if (cab.hp <= 0) { G.blocosQuebrados++; ganho += 90 * combo; casas.forEach(j => removidos.push(j)); particulas(pc.x, pc.y, "🧱", 7); }
-      else if (elc) { elc.classList.remove("bate"); void elc.offsetWidth; elc.classList.add("bate"); }
+      it.hp--; ganho += 30 * combo; SOM.ofensa();
+      if (it.hp <= 0) { G.blocosQuebrados++; ganho += 90 * combo; removidos.push(i); particulas(p.x, p.y, "🧱", 5); }
+      else if (el) { el.classList.remove("bate"); void el.offsetWidth; el.classList.add("bate"); }
     } else if (it.k === "ofensa") {
       it.hp--; ganho += 20 * combo; SOM.ofensa();
       if (it.hp <= 0) { G.ofensasQuebradas++; ganho += 60 * combo; removidos.push(i); particulas(p.x, p.y, "☁️", 5); }
@@ -1124,35 +1011,34 @@ async function cair() {
 async function resolver(ancoras, rapido = false) {
   let combo = 1, nivelSom = 0;
   for (;;) {
-    if (!encontrarGrupos().length) break;
-    // os grupos de uma mesma onda são limpos UM DE CADA VEZ, para não virar bagunça
-    let ganhoOnda = 0, criouOnda = 0, grupos, voltas = 0;
-    while ((grupos = encontrarGrupos()).length && voltas++ < 20) {
-      const gr = grupos[0];
-      const todas = new Set(gr.set), protegidos = new Set(), disparados = new Set();
+    const grupos = encontrarGrupos();
+    if (!grupos.length) break;
+    const criar = [], protegidos = new Set(), todas = new Set();
+    grupos.forEach(gr => {
+      gr.set.forEach(x => todas.add(x));
       const e = especialDoGrupo(gr, combo === 1 ? ancoras : []);
-      if (e) { const it = G.grade[e.pos]; if (!(it && it.esp)) protegidos.add(e.pos); }
-      SOM.acerto(combo);
-      const { ganho } = await limpar(todas, { protegidos, adjacentes: [...todas], combo, disparados, ritmo: rapido ? 0.5 : 1 });
-      if (e) {
-        const antigo = G.grade[e.pos];
-        if (antigo && antigo.k === "peca" && protegidos.has(e.pos)) { els.get(antigo.id)?.remove(); els.delete(antigo.id); }
-        G.grade[e.pos] = novaPeca(e.esp === "arco" ? 0 : e.tipo, { esp: e.esp });
-        criouOnda++;
-      }
-      ganhoOnda += ganho;
-      const centro = centroCasa([...todas][Math.floor(todas.size / 2)]);
-      pontosFlutuantes(centro.x, centro.y, "+" + ganho);
-      render();
-      if (encontrarGrupos().length) await wait(rapido ? 160 : 280); // pausa antes do próximo grupo
-    }
+      if (e) { criar.push(e); }
+    });
+    // a casa que vira especial: se a peça antiga já era especial, ela dispara antes
+    const disparados = new Set();
+    criar.forEach(e => { const it = G.grade[e.pos]; if (!(it && it.esp)) protegidos.add(e.pos); });
+    SOM.acerto(combo);
+    const { ganho } = await limpar(todas, { protegidos, adjacentes: [...todas], combo, disparados, ritmo: rapido ? 0.28 : 1 });
+    // nascem as especiais
+    criar.forEach(e => {
+      const antigo = G.grade[e.pos];
+      if (antigo && antigo.k === "peca" && protegidos.has(e.pos)) { els.get(antigo.id)?.remove(); els.delete(antigo.id); }
+      G.grade[e.pos] = novaPeca(e.esp === "arco" ? 0 : e.tipo, { esp: e.esp });
+    });
+    const centro = centroCasa([...todas][Math.floor(todas.size / 2)]);
+    pontosFlutuantes(centro.x, centro.y, "+" + ganho);
     // combinações maiores: som curto nas cascatas x2–x3 (ou ao criar especial), som longo a partir de x4
     if (combo >= 4 && nivelSom < 2) { SOM.comboGrande(); nivelSom = 2; }
-    else if ((combo >= 2 || criouOnda) && nivelSom < 1) { SOM.comboMedio(); nivelSom = 1; }
+    else if ((combo >= 2 || criar.length) && nivelSom < 1) { SOM.comboMedio(); nivelSom = 1; }
     if (combo === 4 || combo === 7) ganharReforcoCombo(combo);
     if (combo === 5) superCombo("Cascata x5");
     G.stats.maiorCascata = Math.max(G.stats.maiorCascata, combo);
-    G.stats.especiais += criouOnda;
+    G.stats.especiais += criar.length;
     if (combo >= 2) {
       if (LENTO === 1 && !rapido) cameraLenta(true);
       if (combo === 3) { falarMascote("Uau! Olha essa cascata!", "festa"); vibrar(35); }
@@ -1160,8 +1046,8 @@ async function resolver(ancoras, rapido = false) {
       mensagemCombo(combo >= 4 ? "Cascata x" + combo + "! " + ELOGIOS[rnd(ELOGIOS.length)] : ELOGIOS[rnd(ELOGIOS.length)]);
     }
     render();
-    if (combo >= 2) await wait(rapido ? 160 : 360); // um combo de cada vez: pausa para ver o que aconteceu
-    if (criouOnda) await wait(150);
+    if (combo >= 2) await wait(rapido ? 120 : 360); // um combo de cada vez: pausa para ver o que aconteceu
+    if (criar.length) await wait(150);
     await cair();
     if (combo >= 2) await wait(120);
     atualizarHud();
@@ -1556,34 +1442,20 @@ async function vencer() {
   falarMascote(G.diario ? "Desafio do dia concluído! Volte amanhã para outro." : "Missão cumprida! Você espalhou respeito!", "festa");
   SOM.vitoria(); vibrar([80, 60, 80, 60, 160]);
   await wait(600);
-  // jogadas restantes viram foguetes de bônus, que disparam UM DE CADA VEZ
+  // jogadas restantes viram foguetes de bônus
   G.sobra = G.jogadas;
-  const MAX_FOGUETES = 8;
-  let disparos = 0;
-  while (G.jogadas > 0) {
+  let sobra = G.jogadas;
+  while (sobra > 0) {
     const pecas = G.grade.map((x, i) => x && x.k === "peca" && !x.esp && !x.cor ? i : -1).filter(i => i >= 0);
     if (!pecas.length) break;
-    G.jogadas--; G.pontos += 100; atualizarHud();
-    if (disparos >= MAX_FOGUETES) continue; // o resto vira só pontos, para não demorar
     const i = pecas[rnd(pecas.length)];
     G.grade[i].esp = Math.random() < 0.5 ? "rh" : "rv";
-    render();
-    tom(700 + disparos * 40, 0.08, "triangle", 0.12);
-    await wait(260);
-    await limpar(new Set([i]), { combo: 1, ritmo: 0.6 });
-    render(); await cair(); await resolver([], true);
-    disparos++;
-    await wait(200);
+    G.jogadas--; sobra--; G.pontos += 100; atualizarHud(); render();
+    tom(700 + (G.F.jog - sobra) * 15, 0.08, "triangle", 0.12);
+    await wait(110);
   }
-  if (G.sobra > MAX_FOGUETES) mensagemCombo("+" + ((G.sobra - MAX_FOGUETES) * 100) + " pontos de bônus!");
-  // especiais que sobraram no tabuleiro também disparam uma por vez
-  for (let volta = 0; volta < 12; volta++) {
-    const esp = G.grade.map((x, i) => x && x.k === "peca" && x.esp && x.esp !== "arco" ? i : -1).filter(i => i >= 0);
-    if (!esp.length) break;
-    await limpar(new Set([esp[0]]), { combo: 1, ritmo: 0.6 });
-    render(); await cair(); await resolver([], true);
-    await wait(200);
-  }
+  const especiais = G.grade.map((x, i) => x && x.k === "peca" && x.esp && x.esp !== "arco" ? i : -1).filter(i => i >= 0);
+  if (especiais.length) { await limpar(new Set(especiais), { combo: 1, ritmo: 0.28 }); await cair(); await resolver([], true); }
   atualizarHud();
   atualizarFigurinha(true);
   G.ocupado = false;
@@ -1988,7 +1860,7 @@ function comoJogar() {
       <li><span>🌈</span><b>5 em linha</b> criam o arco-íris: troque-o com um valor para limpar todos daquela cor.</li>
       <li><span>✨</span>Troque <b>duas especiais</b> entre si para um efeito gigante.</li>
       <li><span>💢</span><b>Nuvens de ofensa</b> somem quando você faz combinações ao lado delas. Algumas precisam de mais de um golpe.</li>
-      <li><span>🧱</span><b>Blocos de palavras que ferem</b> ocupam 2 ou 3 casas e quebram com 3 combinações ao lado deles.</li>
+      <li><span>🧱</span><b>Blocos de palavras que ferem</b> quebram com 3 combinações ao lado deles.</li>
       <li><span>🎀</span><b>Barreiras</b> (medo, silêncio, vergonha…): cada combinação ao lado da faixa quebra um bloco da ponta. A faixa encurta até sumir, e as peças descem para o espaço aberto.</li>
       <li><span>⛓️</span>A <b>corrente do silêncio</b> prende uma peça: combine-a para libertá-la.</li>
       <li><span>📱</span>O <b>celular com mensagem ofensiva</b> se espalha: se você não desligar nenhum na jogada, ele contamina uma peça vizinha. Combine peças ao lado dele!</li>
@@ -2291,7 +2163,7 @@ function falarMascote(texto, humor = "feliz") {
 function dicaInicialMascote() {
   const o = G.F.obj;
   if (o.some(x => x.t === "barreira")) return "Cada combinação ao lado de uma barreira 🎀 quebra um bloco da ponta. A faixa encurta até sumir!";
-  if (o.some(x => x.t === "bloco")) return "Cada palavra que fere 🧱 ocupa 2 ou 3 casas e quebra com 3 combinações ao lado dela.";
+  if (o.some(x => x.t === "bloco")) return "Cada bloco 🧱 com palavra que fere quebra com 3 combinações ao lado dele.";
   if (o.some(x => x.t === "celular")) return "Os celulares 📱 espalham ofensas a cada jogada! Combine peças ao lado deles para desligar.";
   if (o.some(x => x.t === "corrente")) return "Peças presas ⛓️ não se movem. Combine-as com outras iguais para quebrar o silêncio!";
   if (o.some(x => x.t === "ofensa")) return "Faça combinações ao lado das nuvens 💢 para desfazer as ofensas.";
