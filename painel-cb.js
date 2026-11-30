@@ -53,6 +53,17 @@
   }
 
   function esquecerCodigo(){ localStorage.removeItem(K_COD); localStorage.removeItem(K_INFO); localStorage.removeItem(K_ULT); atualizarBotoes(); }
+  /* O professor autoriza o reinício digitando o login do painel neste aparelho (a sessão é fechada logo em seguida) */
+  window.cbpAutorizarProfessor = async function(usuario, senha){
+    if(!CFG.url || !CFG.key) return { ok: false, erro: 'O painel do professor não está configurado.' };
+    let r;
+    try{ r = await rpc('cbp_login', { p_usuario: usuario, p_senha: senha }); }
+    catch(e){ return { ok: false, erro: 'Sem internet. Conecte o aparelho para o professor autorizar.' }; }
+    if(!r || !r.ok) return { ok: false, erro: (r && r.erro) || 'Usuário ou senha incorretos.' };
+    try{ await rpc('cbp_logout', { p_token: r.token }); }catch(e){}
+    return { ok: true, nome: r.nome };
+  };
+
   window.cbpTrocarCodigo = function(){
     if(!confirm('Tirar o código deste aparelho? O álbum continua salvo; depois é só digitar o código novo.')) return;
     esquecerCodigo(); abrirCodigo();

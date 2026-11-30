@@ -725,23 +725,31 @@ function zerarProgressoLocal(){
   });
   try{ sessionStorage.clear(); }catch(e){}
 }
-/* Proteção contra reinício sem querer: só zera depois de digitar a palavra ZERAR */
+/* Só o professor pode reiniciar: ele digita o usuário e a senha do painel neste aparelho. */
 function confirmarReinicio(){
+  if(typeof cbAlternarMenu === "function") cbAlternarMenu(false);
+  const campo = "font-size:1.05rem;padding:10px;border-radius:10px;border:2px solid #f59e0b;text-align:center;width:min(260px,92%);margin:4px 0";
   modal(`<div class="dx13-card" style="text-align:center">
-    <h2>⚠️ Reiniciar tudo?</h2>
-    <p>Isso apaga <b>todo o progresso deste aparelho</b>: álbum, figurinhas, pacotes, simulados, missões e o game (fases, estrelas e reforços).</p>
-    <p><b>Não tem como desfazer.</b> Para confirmar, digite <b>ZERAR</b> abaixo:</p>
-    <input id="cbZerarTxt" autocomplete="off" autocapitalize="characters" placeholder="Digite ZERAR" style="font-size:1.1rem;padding:10px;border-radius:10px;border:2px solid #f59e0b;text-align:center;width:min(240px,90%);text-transform:uppercase">
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+    <h2>🔒 Reiniciar com o professor</h2>
+    <p>Só o <b>professor</b> pode reiniciar. Isso apaga <b>todo o progresso deste aparelho</b>: álbum, figurinhas, pacotes, simulados, missões e o game.</p>
+    <p>Chame seu professor para digitar o <b>usuário e a senha do painel</b>:</p>
+    <input id="cbProfUsuario" autocomplete="off" autocapitalize="none" placeholder="Usuário do professor" style="${campo}"><br>
+    <input id="cbProfSenha" type="password" autocomplete="new-password" placeholder="Senha" style="${campo}">
+    <p id="cbProfMsg" style="min-height:1.3em;color:#fca5a5;font-weight:700;margin:6px 0"></p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
       <button class="btn" onclick="fecharModal()">Cancelar</button>
-      <button class="btn" id="cbZerarOk" disabled style="background:#b91c1c;color:#fff;opacity:.45" onclick="executarReinicio()">Reiniciar tudo</button>
+      <button class="btn" id="cbProfOk" style="background:#b91c1c;color:#fff" onclick="executarReinicio()">Autorizar e reiniciar</button>
     </div></div>`);
-  const t=document.getElementById("cbZerarTxt"), ok=document.getElementById("cbZerarOk");
-  t.oninput=()=>{ const v=t.value.trim().toUpperCase()==="ZERAR"; ok.disabled=!v; ok.style.opacity=v?1:.45; };
 }
-function executarReinicio(){
-  const t=document.getElementById("cbZerarTxt");
-  if(!t || t.value.trim().toUpperCase()!=="ZERAR") return;
+async function executarReinicio(){
+  const u = document.getElementById("cbProfUsuario"), s = document.getElementById("cbProfSenha"), msg = document.getElementById("cbProfMsg"), ok = document.getElementById("cbProfOk");
+  if(!u || !s) return;
+  if(!u.value.trim() || !s.value){ msg.textContent = "Digite o usuário e a senha do professor."; return; }
+  if(typeof window.cbpAutorizarProfessor !== "function"){ msg.textContent = "Não foi possível verificar o professor."; return; }
+  ok.disabled = true; msg.style.color = "#fde68a"; msg.textContent = "Verificando...";
+  const r = await window.cbpAutorizarProfessor(u.value.trim(), s.value);
+  s.value = "";
+  if(!r.ok){ ok.disabled = false; msg.style.color = "#fca5a5"; msg.textContent = r.erro; return; }
   zerarProgressoLocal();
   estado=estadoInicial();
   paginaAtual=1;
