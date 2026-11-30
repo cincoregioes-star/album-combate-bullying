@@ -1,9 +1,0 @@
-# arquivo|link do Suno|nome mostrado no game
-musica-heroi.mp3|https://suno.com/s/8F671SLVD3yENkIW|The Hero's Ascent
-musica-foco.mp3|https://suno.com/s/q9JUAnlhDneLL5w3|Foco e Relaxamento
-musica-aventura-br.mp3|https://suno.com/s/bAxXs1p0H1xbzyIP|Aventura Brasileira
-musica-surdo.mp3|https://suno.com/s/rSRulCzcP1SpKYup|Ritmo do Surdo
-musica-nordeste.mp3|https://suno.com/s/2BzXKQihucDNtVdw|Lembranças do Nordeste
-musica-noite.mp3|https://suno.com/s/Fd5Ok7qZNafqroRp|Éclat de Nuit
-musica-guitarra.mp3|https://suno.com/s/lLsZlesvy1Obx4P4|Fingerpicked Adventure
-musica-samba-pub.mp3|https://suno.com/s/tO5iwsFaS3ephgEq|Samba de Pub

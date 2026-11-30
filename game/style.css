@@ -211,7 +211,9 @@ h1,h2,h3,h4{font-family:var(--titulo);margin:.2em 0;line-height:1.1}
 @keyframes explode{from{transform:scale(.1);opacity:1}to{transform:scale(1.2);opacity:0}}
 
 .mensagem-combo{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:4;width:max-content;max-width:96%}
-.mensagem-combo .msg{background:rgba(8,12,40,.42);border:2px solid color-mix(in srgb,var(--cor-pag) 70%,white 20%);border-radius:18px;padding:4px 18px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-family:var(--titulo);font-size:clamp(24px,3.8vw,42px);line-height:1.1;color:#fff;text-align:center;text-shadow:0 3px 0 var(--cor-pag),0 0 20px rgba(0,0,0,.7),0 0 3px #000;animation:combo 2s ease-out forwards}
+.mensagem-combo .msg{background:rgba(8,12,40,.42);border:2px solid color-mix(in srgb,var(--cor-pag) 70%,white 20%);border-radius:18px;padding:4px 18px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-family:var(--titulo);font-size:clamp(24px,3.8vw,42px);line-height:1.1;color:#fff;text-align:center;text-shadow:0 3px 0 var(--cor-pag),0 0 20px rgba(0,0,0,.7),0 0 3px #000;animation:comboEntra .35s cubic-bezier(.3,1.5,.5,1) both;transition:opacity .2s,transform .2s}
+.mensagem-combo .msg.sai{opacity:0;transform:translateY(-14px) scale(.9)}
+@keyframes comboEntra{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 .mensagem-combo .msg:not(:last-child){font-size:clamp(18px,2.6vw,30px);opacity:.85}
 @keyframes combo{0%{opacity:0;transform:scale(.4)}12%{opacity:.82;transform:scale(1.1)}22%{transform:scale(1)}80%{opacity:.82;transform:none}100%{opacity:0;transform:translateY(-24px)}}
 
@@ -680,7 +682,16 @@ body.camera-lenta .particula{animation-duration:1.1s}
 .peca.bloco::before{background:linear-gradient(160deg,#a16207,#713f12);border-radius:16%;box-shadow:inset 0 -6px 0 rgba(0,0,0,.35),inset 0 5px 0 rgba(255,255,255,.25),inset 0 0 0 3px #451a03,0 3px 6px rgba(0,0,0,.4)}
 .peca.bloco.hp2::before{background:linear-gradient(160deg,#92400e,#5b2d0c)}
 .peca.bloco.hp1::before{background:linear-gradient(160deg,#78350f,#451a03)}
-.bloco-txt{position:relative;z-index:1;font-weight:900;color:#fef3c7;text-shadow:0 1px 0 #000,0 0 4px rgba(0,0,0,.6);font-size:calc(var(--tam,400px) / 8 * .19);line-height:1;letter-spacing:-.02em;text-align:center;max-width:92%;overflow:hidden;text-transform:uppercase}
+.bloco-txt{position:relative;z-index:1;font-weight:900;color:#fef3c7;text-shadow:0 1px 0 #000,0 0 4px rgba(0,0,0,.6);font-size:calc(var(--tam,400px) / 8 * .3);line-height:1;letter-spacing:.02em;text-align:center;max-width:94%;white-space:nowrap;text-transform:uppercase}
+/* palavra ocupa 2 ou 3 casas: o bloco fica mais largo e é posicionado pela 1ª casa */
+.peca.bloco{width:calc(12.5% * var(--w,1));transform:translate(calc(var(--c) * 100% / var(--w,1)),calc(var(--r)*100%));z-index:3}
+.peca.bloco::before{inset:6% 3%}
+.peca.bloco.w2 .bloco-txt{font-size:min(calc(var(--tam,400px) / 8 * .32),4.4vw,30px)}
+.peca.bloco.w3 .bloco-txt{font-size:min(calc(var(--tam,400px) / 8 * .32),4.4vw,30px)}
+.peca.bloco .vida{right:0;top:0;bottom:auto;transform:scale(.85)}
+.peca.bloco .bloco-txt{max-width:84%}
+.peca.bloco.hp3 .vida{background:#b45309}
+.peca.bloco-cauda{visibility:hidden}
 .peca .rachado{position:absolute;inset:7%;border-radius:16%;pointer-events:none;opacity:0}
 .peca.bloco.hp2 .rachado{opacity:1;background:linear-gradient(115deg,transparent 46%,rgba(0,0,0,.6) 47% 49%,transparent 50%) ,linear-gradient(40deg,transparent 62%,rgba(0,0,0,.5) 63% 65%,transparent 66%)}
 .peca.bloco.hp1 .rachado{opacity:1;background:linear-gradient(115deg,transparent 46%,rgba(0,0,0,.7) 47% 50%,transparent 51%),linear-gradient(40deg,transparent 60%,rgba(0,0,0,.6) 61% 64%,transparent 65%),linear-gradient(-30deg,transparent 30%,rgba(0,0,0,.6) 31% 34%,transparent 35%),linear-gradient(70deg,transparent 20%,rgba(0,0,0,.5) 21% 23%,transparent 24%)}
@@ -782,3 +793,15 @@ body.camera-lenta .particula{animation-duration:1.1s}
 .foguete-voa,.martelo-voa{position:absolute;line-height:1;pointer-events:none;will-change:transform;transform:translate(-50%,-50%);z-index:2}
 .foguete-voa{filter:drop-shadow(0 0 6px rgba(255,200,60,.95)) drop-shadow(0 0 14px rgba(255,120,30,.7))}
 .martelo-voa{filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+
+/* nome da música que está tocando */
+.tocando-agora{position:fixed;left:50%;top:12px;transform:translate(-50%,-140%);z-index:60;background:rgba(15,10,40,.88);color:#fff;border:2px solid rgba(255,255,255,.25);border-radius:99px;padding:6px 16px;font-weight:800;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;opacity:0}
+.tocando-agora.mostra{animation:tocandoAgora 3.2s ease forwards}
+@keyframes tocandoAgora{0%{opacity:0;transform:translate(-50%,-140%)}12%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-140%)}}
+.musicas-box{margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22)}
+.musicas-box small{opacity:.8;font-weight:600;margin-left:6px}
+.musicas-box #musicaAtualNome{font-weight:800;opacity:1}
+.lista-musicas{display:grid;gap:6px;margin-top:8px;max-height:34vh;overflow:auto}
+.lista-musicas button{all:unset;cursor:pointer;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.08);border:2px solid transparent;font-weight:700;font-size:14px;color:inherit}
+.lista-musicas button small{font-weight:500;opacity:.75}
+.lista-musicas button.ativa{border-color:#facc15;background:rgba(250,204,21,.16)}
