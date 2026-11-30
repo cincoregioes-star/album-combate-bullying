@@ -725,15 +725,30 @@ function zerarProgressoLocal(){
   });
   try{ sessionStorage.clear(); }catch(e){}
 }
+/* Proteção contra reinício sem querer: só zera depois de digitar a palavra ZERAR */
 function confirmarReinicio(){
-  if(confirm("Tem certeza que deseja reiniciar TUDO neste aparelho?\n\nVai zerar o álbum, as figurinhas, os simulados, as missões e o game (fases, estrelas e reforços).")){
-    zerarProgressoLocal();
-    estado=estadoInicial();
-    paginaAtual=1;
-    salvar();
-    location.reload();
-  }
+  modal(`<div class="dx13-card" style="text-align:center">
+    <h2>⚠️ Reiniciar tudo?</h2>
+    <p>Isso apaga <b>todo o progresso deste aparelho</b>: álbum, figurinhas, pacotes, simulados, missões e o game (fases, estrelas e reforços).</p>
+    <p><b>Não tem como desfazer.</b> Para confirmar, digite <b>ZERAR</b> abaixo:</p>
+    <input id="cbZerarTxt" autocomplete="off" autocapitalize="characters" placeholder="Digite ZERAR" style="font-size:1.1rem;padding:10px;border-radius:10px;border:2px solid #f59e0b;text-align:center;width:min(240px,90%);text-transform:uppercase">
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+      <button class="btn" onclick="fecharModal()">Cancelar</button>
+      <button class="btn" id="cbZerarOk" disabled style="background:#b91c1c;color:#fff;opacity:.45" onclick="executarReinicio()">Reiniciar tudo</button>
+    </div></div>`);
+  const t=document.getElementById("cbZerarTxt"), ok=document.getElementById("cbZerarOk");
+  t.oninput=()=>{ const v=t.value.trim().toUpperCase()==="ZERAR"; ok.disabled=!v; ok.style.opacity=v?1:.45; };
 }
+function executarReinicio(){
+  const t=document.getElementById("cbZerarTxt");
+  if(!t || t.value.trim().toUpperCase()!=="ZERAR") return;
+  zerarProgressoLocal();
+  estado=estadoInicial();
+  paginaAtual=1;
+  salvar();
+  location.reload();
+}
+window.executarReinicio = executarReinicio;
 function modal(html){document.getElementById("modalConteudo").innerHTML=html;document.getElementById("modal").classList.remove("oculto")}
 function fecharModal(){document.getElementById("modal").classList.add("oculto")}
 
