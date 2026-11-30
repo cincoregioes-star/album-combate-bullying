@@ -340,6 +340,7 @@ function montarListaMusicas() {
     .concat(MUSICAS.map((m, k) => `<button data-f="${k}" class="${escolhida === k ? "ativa" : ""}">${k === faixaTocando ? "🔊" : "🎵"} ${esc(m.nome)}</button>`)).join("");
   box.querySelectorAll("button").forEach(b => b.onclick = () => {
     const f = +b.dataset.f; save.faixa = f < 0 ? null : f; salvar(); SOM.clique();
+    if (G) G.faixa = f < 0 ? (faixaTocando >= 0 ? faixaTocando : undefined) : f; // automática: continua a que está tocando
     if (dentroDaFase() && musicaPermitida()) tocarMusicaFase(true);
     montarListaMusicas();
   });
@@ -355,10 +356,15 @@ function fadeMusica(alvo, ms, fim) {
 function tocarMusicaFase(doInicio = true) {
   const m = $("musica");
   if (!musicaPermitida() || !dentroDaFase()) return;
-  if (doInicio) {
-    faixaTocando = faixaDaFase();
-    const faixa = MUSICAS[faixaTocando].arq;
-    if (m.dataset.faixa !== faixa) { m.dataset.faixa = faixa; m.src = ATIVO(faixa); }
+  // cada fase escolhe a sua música UMA vez, na primeira vez que a música realmente toca
+  // (antes, se a fase começava com a história na tela, a escolha era pulada e tocava sempre a original)
+  if (G && G.faixa === undefined) { G.faixa = faixaDaFase(); doInicio = true; }
+  const k = G && G.faixa !== undefined ? G.faixa : faixaDaFase();
+  const faixa = MUSICAS[k].arq;
+  const trocou = m.dataset.faixa !== faixa;
+  if (trocou) { m.dataset.faixa = faixa; m.src = ATIVO(faixa); }
+  faixaTocando = k;
+  if (doInicio || trocou) {
     try { m.currentTime = 0; } catch (e) {}
     mostrarMusicaTocando(); montarListaMusicas();
   }
