@@ -321,7 +321,9 @@ const SOM = {
    As músicas formam uma sequência (1ª → 2ª → 3ª → 4ª → volta à 1ª). Quando o jogador sai da fase,
    pausa, desliga o som ou fecha o jogo, a posição fica salva e a música CONTINUA de onde parou. */
 let musicaFade = null, ultimoSalvarMusica = 0;
-const MUSICAS = ["audio/fundo.mp3", "audio/fundo-2.mp3", "audio/fundo-3.mp3", "audio/fundo-4.mp3"];
+// 1 fundo original · 2 Christmas Background · 3 The Measured Result · 4 The Map Unfolds · 5 Sertão dos Pequenos
+// 6 Tropical Quest Run · 7 Puzzle Pop Bouncers · 8 Sertão Flash Groove · 9 Quarter Past Nine · 10 Heroic Adventure Theme
+const MUSICAS = ["audio/fundo.mp3"].concat([2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `audio/fundo-${n}.mp3`));
 const musicaPermitida = () => save.musica && !save.mudo && save.volMusica > 0;
 const dentroDaFase = () => !!(G && !G.terminou && !G.pausado && $("telaJogo").classList.contains("ativa") && !document.hidden);
 const posMusica = () => { if (!save.musicaPos || typeof save.musicaPos.f !== "number") save.musicaPos = { f: 0, t: 0 }; return save.musicaPos; };
