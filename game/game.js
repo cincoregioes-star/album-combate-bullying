@@ -305,9 +305,24 @@ const MUSICAS = [
   { arq: "audio/musica-heroica.mp3", nome: "Heroic Adventure Theme" },
   { arq: "audio/musica-tropical.mp3", nome: "Tropical Quest Run" },
   { arq: "audio/musica-sertao.mp3", nome: "Sertão Flash Groove" },
-  { arq: "audio/musica-nove-e-quinze.mp3", nome: "Quarter Past Nine" }
+  { arq: "audio/musica-nove-e-quinze.mp3", nome: "Quarter Past Nine" },
+  { arq: "audio/musica-sertao-pequenos.mp3", nome: "Sertão dos Pequenos" }
 ];
-const faixaAuto = () => G && G.diario ? new Date().getDate() % MUSICAS.length : ((G && G.n) || 0) % MUSICAS.length;
+/* Sequência automática: a música original (a 1ª da lista), depois 4 sorteadas, de novo a original,
+   mais 4 diferentes… até tocar todas; então volta para a original e sorteia uma nova rodada. */
+function faixaAuto() {
+  let m = save.seqMusica;
+  const outras = MUSICAS.map((_, k) => k).slice(1);
+  if (!m || !Array.isArray(m.fila) || typeof m.cont !== "number" || m.fila.some(k => k < 1 || k >= MUSICAS.length)) m = save.seqMusica = { fila: [], cont: 0 };
+  if (!m.fila.length && m.cont % 5 !== 0) m.cont = 0; // acabou a rodada: volta para a original
+  let f;
+  if (m.cont % 5 === 0 || !outras.length) f = 0;
+  else f = m.fila.shift();
+  if (f === 0 && !m.fila.length) m.fila = embaralhar(outras.slice()); // nova rodada sorteada
+  m.cont++;
+  salvar();
+  return f;
+}
 const faixaDaFase = () => { const f = save.faixa; return Number.isInteger(f) && f >= 0 && f < MUSICAS.length ? f : faixaAuto(); };
 let faixaTocando = -1;
 function mostrarMusicaTocando() {
@@ -321,7 +336,7 @@ function mostrarMusicaTocando() {
 function montarListaMusicas() {
   const box = $("listaMusicas"); if (!box) return;
   const escolhida = Number.isInteger(save.faixa) ? save.faixa : -1;
-  box.innerHTML = [`<button data-f="-1" class="${escolhida < 0 ? "ativa" : ""}">🔀 Automática <small>(muda a cada fase)</small></button>`]
+  box.innerHTML = [`<button data-f="-1" class="${escolhida < 0 ? "ativa" : ""}">🔀 Automática <small>(original + 4 sorteadas, e repete)</small></button>`]
     .concat(MUSICAS.map((m, k) => `<button data-f="${k}" class="${escolhida === k ? "ativa" : ""}">${k === faixaTocando ? "🔊" : "🎵"} ${esc(m.nome)}</button>`)).join("");
   box.querySelectorAll("button").forEach(b => b.onclick = () => {
     const f = +b.dataset.f; save.faixa = f < 0 ? null : f; salvar(); SOM.clique();
