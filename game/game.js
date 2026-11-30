@@ -318,36 +318,69 @@ const SOM = {
   estrela: i => tom(880 + i * 220, 0.25, "triangle", 0.18)
 };
 /* ---------- Música de fundo: toca SÓ durante a fase ----------
-   Começa (do início) quando a fase começa, para quando a fase termina (vitória ou derrota),
-   fica em silêncio no menu, no mapa, na apresentação da fase e nas telas entre fases. */
-let musicaFade = null;
-/* uma música diferente a cada fase (as 4 faixas se revezam; fases vizinhas nunca repetem) */
+   As músicas formam uma sequência (1ª → 2ª → 3ª → 4ª → volta à 1ª). Quando o jogador sai da fase,
+   pausa, desliga o som ou fecha o jogo, a posição fica salva e a música CONTINUA de onde parou. */
+let musicaFade = null, ultimoSalvarMusica = 0;
 const MUSICAS = ["audio/fundo.mp3", "audio/fundo-2.mp3", "audio/fundo-3.mp3", "audio/fundo-4.mp3"];
-const faixaDaFase = () => G && G.diario ? new Date().getDate() % MUSICAS.length : ((G && G.n) || 0) % MUSICAS.length;
 const musicaPermitida = () => save.musica && !save.mudo && save.volMusica > 0;
 const dentroDaFase = () => !!(G && !G.terminou && !G.pausado && $("telaJogo").classList.contains("ativa") && !document.hidden);
+const posMusica = () => { if (!save.musicaPos || typeof save.musicaPos.f !== "number") save.musicaPos = { f: 0, t: 0 }; return save.musicaPos; };
+/* A faixa é carregada inteira na memória (blob): assim dá para continuar do ponto salvo em qualquer lugar
+   (site com cache offline, app do celular e arquivo único), onde o <audio> nem sempre consegue "pular" no arquivo. */
+const BLOB_MUSICA = {};
+function blobDaFaixa(faixa) {
+  if (!BLOB_MUSICA[faixa]) BLOB_MUSICA[faixa] = fetch(ATIVO(faixa)).then(r => { if (!r.ok && r.status !== 0) throw 0; return r.blob(); })
+    .then(b => URL.createObjectURL(b)).catch(() => { delete BLOB_MUSICA[faixa]; return ATIVO(faixa); });
+  return BLOB_MUSICA[faixa];
+}
+async function prepararFaixa() {
+  const m = $("musica"), p = posMusica(), faixa = MUSICAS[p.f % MUSICAS.length];
+  m.loop = false;
+  if (m.dataset.faixa === faixa) return;
+  m.dataset.faixa = faixa;
+  const url = await blobDaFaixa(faixa);
+  if (m.dataset.faixa !== faixa) return; // trocou de faixa enquanto carregava
+  const t = p.t || 0;
+  m.src = url;
+  if (t > 0) await new Promise(ok => {
+    const pular = () => { try { if (!m.duration || t < m.duration - 1) m.currentTime = t; } catch (e) {} ok(); };
+    if (m.readyState >= 1) pular(); else { m.addEventListener("loadedmetadata", pular, { once: true }); m.load(); setTimeout(ok, 4000); }
+  });
+}
+function guardarPosicaoMusica() {
+  const m = $("musica"); if (!m.dataset.faixa || !m.currentTime) return;
+  posMusica().t = Math.floor(m.currentTime * 10) / 10; salvar();
+}
+function instalarSequenciaMusical() {
+  const m = $("musica"); m.loop = false; m.removeAttribute("loop");
+  m.addEventListener("timeupdate", () => { const agora = Date.now(); if (agora - ultimoSalvarMusica > 3000) { ultimoSalvarMusica = agora; guardarPosicaoMusica(); } });
+  m.addEventListener("ended", () => { // terminou a faixa: passa para a próxima da sequência
+    const p = posMusica(); p.f = (p.f + 1) % MUSICAS.length; p.t = 0; salvar();
+    prepararFaixa().then(() => { if (musicaPermitida() && dentroDaFase()) { const r = m.play(); if (r && r.catch) r.catch(() => {}); } });
+  });
+  window.addEventListener("pagehide", guardarPosicaoMusica);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) guardarPosicaoMusica(); });
+}
 function fadeMusica(alvo, ms, fim) {
   const m = $("musica"); clearInterval(musicaFade);
   const ini = m.volume, passos = Math.max(1, Math.round(ms / 50)); let k = 0;
   musicaFade = setInterval(() => { k++; m.volume = Math.max(0, Math.min(1, ini + (alvo - ini) * k / passos)); if (k >= passos) { clearInterval(musicaFade); if (fim) fim(); } }, 50);
 }
-function tocarMusicaFase(doInicio = true) {
+async function tocarMusicaFase() { // continua a sequência de onde parou (não volta ao começo)
   const m = $("musica");
   if (!musicaPermitida() || !dentroDaFase()) return;
-  if (doInicio) {
-    const faixa = MUSICAS[faixaDaFase()];
-    if (m.dataset.faixa !== faixa) { m.dataset.faixa = faixa; m.src = ATIVO(faixa); }
-    try { m.currentTime = 0; } catch (e) {}
-  }
+  await prepararFaixa();
+  if (!musicaPermitida() || !dentroDaFase()) return;
+  if (!m.paused && m.volume >= save.volMusica - 0.01) return;
   m.volume = 0;
   const p = m.play(); if (p && p.catch) p.catch(() => {});
   fadeMusica(save.volMusica, 900);
 }
 function pararMusica(suave = true) {
   const m = $("musica");
-  if (m.paused) { clearInterval(musicaFade); return; }
-  if (!suave) { clearInterval(musicaFade); m.pause(); return; }
-  fadeMusica(0, 700, () => m.pause());
+  if (m.paused) { clearInterval(musicaFade); guardarPosicaoMusica(); return; }
+  if (!suave) { clearInterval(musicaFade); m.pause(); guardarPosicaoMusica(); return; }
+  fadeMusica(0, 700, () => { m.pause(); guardarPosicaoMusica(); });
 }
 function atualizarMusica() {
   const m = $("musica");
@@ -2400,6 +2433,7 @@ function ligar() {
   });
   // se o navegador bloqueou a música no começo da fase, ela começa no primeiro toque dentro da fase
   const iniciarMusica = () => { if ($("musica").paused && dentroDaFase()) tocarMusicaFase(false); };
+  instalarSequenciaMusical();
   document.addEventListener("pointerdown", iniciarMusica);
   document.addEventListener("pointerdown", () => { ctx(); carregarBuffers(); }, { passive: true }); // libera o som dos efeitos no primeiro toque
   document.addEventListener("visibilitychange", () => {
