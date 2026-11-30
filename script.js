@@ -713,13 +713,25 @@ function exportarConcluintes(){
   a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
   a.download="concluintes_album_combate_bullying.csv"; a.click();
 }
+/* Zera TUDO o que é progresso neste aparelho: álbum, figurinhas, pacotes, simulados, missões,
+   pesquisas e o game (fases, estrelas, reforços/boosters, baú, sequência de vitórias).
+   Mantém só o aparelho, o volume/som e o código do aluno (para o painel receber o progresso zerado). */
+function zerarProgressoLocal(){
+  const fixos = ["album_combate_bullying_36_v1","cb_pagina_36","cb_concluintes_local","cb_progresso","cb_concluintes",
+    "cb_simulados_resultados","cb_atividades_resultados","cb_pesquisas_respostas","cbp_ultimo_envio_v1"];
+  fixos.forEach(k => localStorage.removeItem(k));
+  Object.keys(localStorage).forEach(k => {
+    if(k.startsWith("cb_missao_") || k.startsWith("cb_pesquisa_") || k.startsWith("cb_atividade_") || k.startsWith("cb_resgate_")) localStorage.removeItem(k);
+  });
+  try{ sessionStorage.clear(); }catch(e){}
+}
 function confirmarReinicio(){
-  if(confirm("Tem certeza que deseja reiniciar todo o álbum neste navegador?")){
-    localStorage.removeItem(STORAGE_KEY);
+  if(confirm("Tem certeza que deseja reiniciar TUDO neste aparelho?\n\nVai zerar o álbum, as figurinhas, os simulados, as missões e o game (fases, estrelas e reforços).")){
+    zerarProgressoLocal();
     estado=estadoInicial();
     paginaAtual=1;
     salvar();
-    renderAlbum();
+    location.reload();
   }
 }
 function modal(html){document.getElementById("modalConteudo").innerHTML=html;document.getElementById("modal").classList.remove("oculto")}

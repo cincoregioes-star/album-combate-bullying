@@ -75,7 +75,7 @@
     localStorage.removeItem('cb_pagina_36');
     localStorage.removeItem('cb_concluintes_local');
     Object.keys(localStorage).forEach(k=>{
-      if(k.startsWith('cb_pesquisa_')||k.startsWith('cb_atividade_')||k.startsWith('cb_resgate_')) localStorage.removeItem(k);
+      if(k.startsWith('cb_pesquisa_')||k.startsWith('cb_atividade_')||k.startsWith('cb_resgate_')||k.startsWith('cb_missao_')) localStorage.removeItem(k);
     });
     try{
       if(typeof estadoInicial==='function') estado=estadoInicial();
