@@ -467,6 +467,7 @@ function irPara(id) {
   if (id === "telaMapa") montarMapa();
   if (id === "telaColecao") montarColecao();
   if (id === "telaInicio") atualizarInicio();
+  if ((id === "telaMapa" || id === "telaInicio") && save.figPendente) setTimeout(cobrarFigurinhaPendente, 500);
   if (id !== "telaJogo") { pararDica(); pararMusica(); }
   window.scrollTo(0, 0);
 }
@@ -1553,13 +1554,20 @@ async function vencer() {
     save.recordes[G.n] = Math.max(save.recordes[G.n] || 0, G.pontos);
   }
   const nova = !save.colecao.includes(G.fig);
-  if (nova) save.colecao.push(G.fig);
-  G.foiProAlbum = sincronizarAlbum(G.fig);
-  registrarNoPainel(nomeFase(), G.F.nome + " — " + estrelas + " estrela(s)", G.foiProAlbum ? "figurinha no álbum" : "recompensa do game");
+  G.figTravada = travaLigada();
+  if (G.figTravada) {
+    // a figurinha fica guardada, com cadeado, até o aluno acertar a situação-problema
+    save.figPendente = { fig: G.fig, n: G.n, diario: !!G.diario, pag: G.F.pag, nome: G.F.nome };
+    G.foiProAlbum = false;
+  } else {
+    if (nova) save.colecao.push(G.fig);
+    G.foiProAlbum = sincronizarAlbum(G.fig);
+  }
+  registrarNoPainel(nomeFase(), G.F.nome + " — " + estrelas + " estrela(s)", G.figTravada ? "figurinha aguardando resposta" : G.foiProAlbum ? "figurinha no álbum" : "recompensa do game");
   const seq = registrarVitoria();
   salvar();
   await wait(300);
-  await voarFigurinha();
+  if (!G.figTravada) await voarFigurinha();
   SOM.fogos(); confete();
   mostrarResultado(estrelas, nova, premioDiario, seq);
 }
@@ -1599,22 +1607,51 @@ const albumId = n => "fig-" + String(n).padStart(2, "0");
 function albumLer() {
   try { const raw = localStorage.getItem(ALBUM_KEY); if (!raw && !MODO_ALBUM) return null; const e = JSON.parse(raw || "null") || { album: {}, pacotes: 2, repetidas: 0, historico: [], simuladosFeitos: [] }; e.album = e.album || {}; return e; } catch (_) { return null; }
 }
-function sincronizarAlbum(n) {
-  if (!G || G.diario) return false;
+function sincronizarAlbum(n, fase = G && G.n, diario = G && G.diario) {
+  if (diario || fase === undefined || fase === null || fase < 0) return false;
   try {
     const e = albumLer(); if (!e) return false;
     let premiadas = []; try { premiadas = JSON.parse(localStorage.getItem(PREMIADAS_KEY) || "[]"); } catch (_) {}
-    if (premiadas.includes(G.n)) return false; // esta fase já deu figurinha ao álbum
+    if (premiadas.includes(fase)) return false; // esta fase já deu figurinha ao álbum
     const r = e.album[albumId(n)] || (e.album[albumId(n)] = { quantidade: 0, colada: false });
     if (Number(r.quantidade || 0) > 0 || r.colada) e.repetidas = Number(e.repetidas || 0) + 1;
     r.quantidade = Number(r.quantidade || 0) + 1;
     if (!Array.isArray(e.historico)) e.historico = [];
-    e.historico.push({ tipo: "game", motivo: "Game Missão Respeito — fase " + (G.n + 1), numero: n, data: new Date().toISOString() });
+    e.historico.push({ tipo: "game", motivo: "Game Missão Respeito — fase " + (fase + 1), numero: n, data: new Date().toISOString() });
     localStorage.setItem(ALBUM_KEY, JSON.stringify(e));
-    premiadas.push(G.n); localStorage.setItem(PREMIADAS_KEY, JSON.stringify(premiadas));
+    premiadas.push(fase); localStorage.setItem(PREMIADAS_KEY, JSON.stringify(premiadas));
     return true;
   } catch (_) { return false; }
 }
+/* ---------- Figurinha travada: só libera com a resposta certa ---------- */
+const travaLigada = () => save.travaFigurinha !== false;
+function liberarFigurinha() {
+  const p = save.figPendente; if (!p) return { nova: false, album: false };
+  const nova = !save.colecao.includes(p.fig);
+  if (nova) save.colecao.push(p.fig);
+  const album = sincronizarAlbum(p.fig, p.n, p.diario);
+  save.figPendente = null; salvar();
+  registrarNoPainel(p.diario ? "Desafio do dia" : "Fase " + (p.n + 1), "Situação-problema respondida", album ? "figurinha no álbum" : "figurinha liberada");
+  return { nova, album, fig: p.fig };
+}
+/* se o aluno fechou o jogo sem responder, a pergunta volta da próxima vez */
+function cobrarFigurinhaPendente() {
+  const p = save.figPendente;
+  if (!p || !$("modal").classList.contains("escondido")) return;
+  abrirModal(`
+    <h2>🔒 Uma figurinha esperando por você!</h2>
+    <div class="res-fig"><div class="fig-trava"><img src="${figSrc(p.fig)}" alt="Figurinha ${pad(p.fig)}"><span>🔒</span></div>
+      <div><b>${pad(p.fig)} — ${esc(figInfo(p.fig).titulo)}</b><small>Ganha na fase "${esc(p.nome || "")}". Responda a situação-problema para liberar.</small></div></div>
+    <div class="modal-botoes"><button class="btn btn-grande btn-amarelo" id="mLiberar">💡 Responder e liberar</button></div>`);
+  $("mLiberar").onclick = () => perguntar(p.pag, () => {
+    const r = liberarFigurinha();
+    abrirModal(`<h2>🎉 Figurinha liberada!</h2><div class="res-fig"><img src="${figSrc(r.fig)}" class="carta-gira" alt=""><div><b>${pad(r.fig)} — ${esc(figInfo(r.fig).titulo)}</b>${r.album ? `<small class="nova">📒 Foi para o seu álbum!</small>` : ""}</div></div>
+      <div class="modal-botoes"><button class="btn btn-amarelo" id="mOkLib">Continuar</button></div>`);
+    SOM.fogos(); confete();
+    $("mOkLib").onclick = () => { fecharModal(); atualizarInicio(); if ($("telaMapa").classList.contains("ativa")) montarMapa(); };
+  }, { retentar: true });
+}
+
 /* Painel dos professores (Supabase), se configurado em config-game.js */
 function registrarNoPainel(atividade, resultado, recompensa) {
   const CFG = window.CB_GAME_SUPABASE || {};
@@ -1634,11 +1671,13 @@ function reiniciar() { fecharModal(); if (G.diario) iniciarFase(-1, G.F); else i
 function htmlEstrelas(n, total = 3, cls = "") { return `<div class="estrelas ${cls}">` + Array.from({ length: total }, (_, k) => `<span class="${k < n ? "on" : ""}" style="--d:${k * 0.25}s">★</span>`).join("") + `</div>`; }
 
 function depoisDaPergunta(certo, premio) {
+  setTimeout(() => { if (G) G.figLiberada = null; }, 0);
   const ultima = G.diario || G.n === FASES.length - 1;
   const tudo = FASES.every((_, k) => save.estrelas[k] > 0);
   const f = figInfo(G.fig);
   abrirModal(`
     <h2>${certo ? "Resposta certa! " + premio : "Vamos refletir"}</h2>
+    ${G.figLiberada ? `<div class="res-fig"><img src="${figSrc(G.figLiberada.fig)}" class="carta-gira" alt=""><div><b>🎉 Figurinha liberada!</b>${G.figLiberada.album ? `<small class="nova">📒 Foi para o seu álbum!</small>` : `<small>Está na sua coleção.</small>`}</div></div>` : ""}
     <div class="reflexao"><b>Para conversar:</b> ${esc(f.reflexao || pagInfo(G.F.pag).atitude)}</div>
     <div class="modal-botoes">
       ${!ultima ? `<button class="btn btn-grande btn-amarelo" id="mProx">Próxima fase ▶</button>` : ""}
@@ -1710,12 +1749,15 @@ function registrarResposta(b, ok) {
   save.ultimoAcesso = new Date().toISOString();
   salvar();
 }
-function perguntar(pag, depois) {
-  const b = escolherPergunta(pag);
+function perguntar(pag, depois, opts = {}) { mostrarPergunta(escolherPergunta(pag), depois, opts, 1); }
+/* opts.retentar: se errar, mostra a resposta certa e a explicação; depois de alguns segundos
+   o aluno tenta de novo a MESMA pergunta, com as alternativas embaralhadas */
+function mostrarPergunta(b, depois, opts, tentativa) {
   const [enun, alts, certa] = b.q;
   const ordem = embaralhar(alts.map((t, i) => ({ t, ok: i === certa })));
   abrirModal(`
-    <span class="etiqueta">💡 Situação-problema — ${esc(temaDe(b))}</span>
+    <span class="etiqueta">💡 Situação-problema — ${esc(temaDe(b))}${opts.retentar ? " · 🔒 vale a figurinha" : ""}</span>
+    ${tentativa > 1 ? `<p class="nova-tentativa">🔁 Nova tentativa — as alternativas mudaram de lugar. Leia com atenção!</p>` : ""}
     <h2 class="pergunta">${esc(enun)}</h2>
     <div class="alternativas">${ordem.map((o, i) => `<button class="alt" data-i="${i}"><b>${"ABCD"[i]}</b><span>${esc(o.t)}</span></button>`).join("")}</div>
     <div id="feedback" class="feedback"></div>`);
@@ -1725,14 +1767,23 @@ function perguntar(pag, depois) {
     if (!o.ok) bt.classList.add("errada");
     if (o.ok) { SOM.respostaCerta(); vibrar(30); } else { SOM.respostaErrada(); vibrar([60, 40, 60]); }
     registrarResposta(b, o.ok);
+    const deNovo = !o.ok && opts.retentar;
     $("feedback").innerHTML = `
       <div class="explicacao ${o.ok ? "ok" : "erro"}">
-        <b>${o.ok ? "✅ Isso mesmo!" : "❌ Não foi dessa vez."}</b>
+        <b>${o.ok ? (opts.retentar ? "✅ Isso mesmo! Figurinha liberada!" : "✅ Isso mesmo!") : "❌ Não foi dessa vez."}</b>
         ${o.ok ? "" : `<p>Resposta certa: <b>${esc(alts[certa])}</b></p>`}
         ${b.exp ? `<p>💬 ${esc(b.exp)}</p>` : ""}
+        ${deNovo ? `<p class="aviso-trava">🔒 Leia a explicação. Depois, responda de novo para liberar a sua figurinha.</p>` : ""}
       </div>
-      <button class="btn btn-amarelo" id="mSegue">Continuar ▶</button>`;
-    $("mSegue").onclick = () => depois(o.ok);
+      ${deNovo ? `<button class="btn btn-amarelo" id="mDeNovoPerg" disabled>📖 Li a explicação — tentar de novo (<span id="mConta">6</span>)</button>`
+               : `<button class="btn btn-amarelo" id="mSegue">Continuar ▶</button>`}`;
+    if (deNovo) {
+      let t = 6; const bt2 = $("mDeNovoPerg");
+      const iv = setInterval(() => { t--; const c = $("mConta"); if (c) c.textContent = t; if (t <= 0) { clearInterval(iv); if (bt2) { bt2.disabled = false; bt2.textContent = "📖 Li a explicação — tentar de novo"; bt2.focus(); } } }, 1000);
+      bt2.onclick = () => { clearInterval(iv); mostrarPergunta(b, depois, opts, tentativa + 1); };
+      return;
+    }
+    $("mSegue").onclick = () => depois(o.ok, tentativa);
     $("mSegue").focus();
   });
 }
@@ -2165,8 +2216,8 @@ function mostrarResultado(estrelas, nova, premioDiario, seq) {
     <p class="placar">${G.pontos.toLocaleString("pt-BR")} pontos</p>
     <div class="resultado">
       <div class="res-fig">
-        <img src="${figSrc(G.fig)}" alt="Figurinha ${pad(G.fig)}" class="carta-gira">
-        <div><b>${pad(G.fig)} — ${esc(f.titulo)}</b><small class="${nova ? "nova" : ""}">${nova ? "✨ Nova na coleção!" : "Você já tinha esta."}</small>${G.foiProAlbum ? `<small class="nova">📒 Também foi para o seu álbum!</small>` : ""}</div>
+        ${G.figTravada ? `<div class="fig-trava"><img src="${figSrc(G.fig)}" alt="Figurinha ${pad(G.fig)}"><span>🔒</span></div>` : `<img src="${figSrc(G.fig)}" alt="Figurinha ${pad(G.fig)}" class="carta-gira">`}
+        <div><b>${pad(G.fig)} — ${esc(f.titulo)}</b>${G.figTravada ? `<small class="trava-txt">🔒 Responda certo a situação-problema para liberar esta figurinha${nova ? " (é nova!)" : ""}.</small>` : `<small class="${nova ? "nova" : ""}">${nova ? "✨ Nova na coleção!" : "Você já tinha esta."}</small>${G.foiProAlbum ? `<small class="nova">📒 Também foi para o seu álbum!</small>` : ""}`}</div>
       </div>
       <div class="res-desempenho">
         <h3>📊 Seu desempenho</h3>
@@ -2184,14 +2235,16 @@ function mostrarResultado(estrelas, nova, premioDiario, seq) {
     </div>
     <div class="modal-botoes">
       ${seq.bau ? `<button class="btn btn-grande btn-amarelo" id="mBauSeq">🎁 Abrir o baú da sequência!</button>`
-                : `<button class="btn btn-grande btn-amarelo" id="mPergunta">💡 Situação-problema (ganhe um reforço)</button>`}
+                : `<button class="btn btn-grande btn-amarelo" id="mPergunta">${G.figTravada ? "💡 Responder para liberar a figurinha" : "💡 Situação-problema (ganhe um reforço)"}</button>`}
     </div>`, "largo");
   [1, 2, 3].forEach(k => { if (k <= estrelas) setTimeout(() => SOM.estrela(k), 2400 + k * 250); });
-  const irPergunta = () => perguntar(G.F.pag, certo => {
+  const irPergunta = () => perguntar(G.F.pag, (certo, tentativa) => {
     let premio = "";
-    if (certo) { const ks = ["martelo", "foguete", "mistura", "coluna", "troca"], k = ks[rnd(ks.length)]; save.boosters[k] = (save.boosters[k] || 0) + 1; salvar(); premio = ITENS[k].ico + " +1 " + ITENS[k].nome; }
+    if (G.figTravada) { const r = liberarFigurinha(); G.foiProAlbum = r.album; G.figLiberada = r; }
+    // reforço de brinde para quem acerta de primeira
+    if (certo && tentativa === 1) { const ks = ["martelo", "foguete", "mistura", "coluna", "troca"], k = ks[rnd(ks.length)]; save.boosters[k] = (save.boosters[k] || 0) + 1; salvar(); premio = ITENS[k].ico + " +1 " + ITENS[k].nome; }
     depoisDaPergunta(certo, premio);
-  });
+  }, { retentar: G.figTravada });
   if ($("mPergunta")) $("mPergunta").onclick = irPergunta;
   if ($("mBauSeq")) $("mBauSeq").onclick = () => telaRecompensas({ bau: "grande", titulo: "Baú da sequência", sub: `${save.sequencia} vitórias seguidas! Reforços e figurinhas novas para você.`, itens: seq.ganhos, depois: irPergunta });
 }
@@ -2370,12 +2423,14 @@ function painelProfessor() {
     <p id="profMsg" class="pin-msg"></p>
     <div class="modal-botoes">
       <button class="btn btn-amarelo" id="profCopiar">📋 Copiar relatório</button>
+      <button class="btn" id="profTrava">${travaLigada() ? "🔒 Figurinha só com resposta certa: LIGADO" : "🔓 Figurinha só com resposta certa: DESLIGADO"}</button>
       <button class="btn" id="profSenha">🔑 Trocar senha</button>
       <button class="btn" id="profZerar">🔄 Zerar progresso</button>
       <button class="btn" id="profFechar">Fechar</button>
     </div>`, "largo");
   $("profFechar").onclick = fecharModal;
   $("profSenha").onclick = () => { save.pin = ""; salvar(); areaProfessor(); };
+  $("profTrava").onclick = () => { save.travaFigurinha = !travaLigada(); salvar(); painelProfessor(); };
   $("profCopiar").onclick = async () => {
     const txt = textoRelatorio(d);
     try { await navigator.clipboard.writeText(txt); $("profMsg").textContent = "Relatório copiado! Cole no WhatsApp, e-mail ou documento."; }
@@ -2384,7 +2439,7 @@ function painelProfessor() {
   $("profZerar").onclick = () => {
     const btn = $("profZerar");
     if (!btn.dataset.confirma) { btn.dataset.confirma = "1"; btn.textContent = "⚠️ Toque de novo para confirmar"; btn.classList.add("perigo"); return; }
-    const manter = { pin: save.pin, som: save.som, musica: save.musica, volMusica: save.volMusica, volEfeitos: save.volEfeitos, vibrar: save.vibrar, velocidade: save.velocidade, musicaPadrao: true, fases18: true, fases36: true };
+    const manter = { pin: save.pin, som: save.som, musica: save.musica, volMusica: save.volMusica, volEfeitos: save.volEfeitos, vibrar: save.vibrar, velocidade: save.velocidade, travaFigurinha: save.travaFigurinha, musicaPadrao: true, fases18: true, fases36: true };
     Object.keys(save).forEach(k => delete save[k]);
     Object.assign(save, { nome: "", estrelas: {}, recordes: {}, colecao: [], boosters: { martelo: 2, foguete: 1, mistura: 2, arco: 1, coluna: 1, troca: 1 }, sequencia: 0, melhorSequencia: 0, bauDiario: "", perguntas: {}, diario: {}, mudo: false, certificado: false }, manter);
     salvar(); fecharModal(); irPara("telaInicio");
@@ -2449,11 +2504,11 @@ function ligar() {
     SOM.clique();
     G.booster = k; G.sel = null; render(); atualizarBoosters(); pararDica();
   });
-  $("modal").addEventListener("click", e => { if (e.target.id === "modal" && !$("modalBox").querySelector(".alt, #mPergunta, #mMais, #mProx, #mDeNovo, #mRepetir, #recResgatar, #mBauSeq")) fecharModal(); });
+  $("modal").addEventListener("click", e => { if (e.target.id === "modal" && !$("modalBox").querySelector(".alt, #mPergunta, #mMais, #mProx, #mDeNovo, #mRepetir, #recResgatar, #mBauSeq, #mLiberar, #mDeNovoPerg")) fecharModal(); });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && !$("painelSom").classList.contains("escondido")) { fecharPainelSom(); return; }
     if (e.key === "Escape" && G && G.booster && $("modal").classList.contains("escondido")) { cancelarBooster(); return; }
-    if (e.key === "Escape") { if (!$("modal").classList.contains("escondido")) { if (!$("modalBox").querySelector(".alt, #mPergunta, #mMais, #mProx, #mDeNovo, #mRepetir, #recResgatar, #mBauSeq")) fecharModal(); } else if ($("telaJogo").classList.contains("ativa")) pausa(); }
+    if (e.key === "Escape") { if (!$("modal").classList.contains("escondido")) { if (!$("modalBox").querySelector(".alt, #mPergunta, #mMais, #mProx, #mDeNovo, #mRepetir, #recResgatar, #mBauSeq, #mLiberar, #mDeNovoPerg")) fecharModal(); } else if ($("telaJogo").classList.contains("ativa")) pausa(); }
   });
   // se o navegador bloqueou a música no começo da fase, ela começa no primeiro toque dentro da fase
   const iniciarMusica = () => { if ($("musica").paused && dentroDaFase()) tocarMusicaFase(false); };

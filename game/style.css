@@ -798,3 +798,13 @@ body.camera-lenta .particula{animation-duration:1.1s}
 /* pedaço que se solta da ponta */
 .fl-pedaco{position:absolute;left:calc(var(--c0) * 12.5%);top:calc(var(--r0) * 12.5%);width:12.5%;height:12.5%;display:grid;place-items:center;pointer-events:none;animation:flSolta .55s ease-in forwards}
 @keyframes flSolta{0%{transform:scale(1);opacity:1}40%{transform:scale(1.15) rotate(-8deg);opacity:1}100%{transform:scale(.2) rotate(25deg) translateY(30%);opacity:0}}
+
+/* figurinha travada até acertar a situação-problema */
+.fig-trava{position:relative;display:inline-block;flex:none}
+.fig-trava img{display:block;width:96px;border-radius:10px;filter:grayscale(.85) brightness(.55);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.fig-trava span{position:absolute;inset:0;display:grid;place-items:center;font-size:42px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6));animation:travaBalanca 1.6s ease-in-out infinite}
+@keyframes travaBalanca{0%,100%{transform:rotate(0)}10%{transform:rotate(-12deg)}20%{transform:rotate(10deg)}30%{transform:rotate(0)}}
+.trava-txt{color:#fde68a;font-weight:700}
+.aviso-trava{margin-top:8px;color:#fde68a;font-weight:700}
+.nova-tentativa{margin:4px 0 0;color:#fde68a;font-weight:700}
+#mDeNovoPerg:disabled{opacity:.55;cursor:wait}
