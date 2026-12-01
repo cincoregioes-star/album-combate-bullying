@@ -687,24 +687,7 @@ body.camera-lenta .particula{animation-duration:1.1s}
 .peca.bloco.bate::before,.peca.bloco.bate .bloco-txt{animation:bate .3s}
 
 /* ============ Barreiras cor-de-rosa com palavras ============ */
-.barreiras{position:absolute;inset:0;pointer-events:none;z-index:2}
-.barreira{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transform:translate(calc(var(--c)*100%),calc(var(--r)*100%));display:grid;place-items:center;transition:opacity .35s}
-.bar-fita{position:relative;display:grid;place-items:center;background:repeating-linear-gradient(90deg,#831843 0 10%,#5b0f30 10% 20%);box-shadow:inset 0 3px 0 rgba(255,255,255,.18),inset 0 -4px 0 rgba(0,0,0,.45),0 3px 8px rgba(0,0,0,.45);border:2px solid #3b0a1f;border-radius:12px;transition:width .35s,height .35s}
-.barreira.horiz .bar-fita{width:100%;height:var(--esp)}
-.barreira.vert .bar-fita{height:100%;width:var(--esp);background:repeating-linear-gradient(0deg,#831843 0 10%,#5b0f30 10% 20%)}
-.barreira.solta .bar-fita{width:var(--esp);height:var(--esp)}
-.barreira{--esp:84%}
-.barreira.liga-e .bar-fita{border-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
-.barreira.liga-d .bar-fita{border-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
-.barreira.liga-c .bar-fita{border-top:0;border-top-left-radius:0;border-top-right-radius:0}
-.barreira.liga-b .bar-fita{border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
-.barreira.horiz.liga-c .bar-fita,.barreira.horiz.liga-b .bar-fita{height:100%}
-.bar-fita b{font-weight:900;color:#fff;text-shadow:0 2px 0 #000,0 0 4px rgba(0,0,0,.9);font-size:calc(var(--tam,400px) / 8 * .3);max-width:100%;overflow:hidden;line-height:.95;letter-spacing:-.05em;text-transform:uppercase;white-space:nowrap;text-align:center;font-stretch:condensed}
-.barreira.vert .bar-fita b{writing-mode:vertical-rl;transform:rotate(180deg)}
-.barreira.bate .bar-fita{animation:barBate .3s}
 @keyframes barBate{40%{filter:brightness(1.6);transform:scale(.92)}}
-.barreira.some{opacity:0;transform:translate(calc(var(--c)*100%),calc(var(--r)*100%)) scale(.3)}
-.barreira{transition:opacity .3s,transform .3s}
 .mira-coluna{height:100%;width:12.5%;top:0;left:calc(var(--c) * 12.5%)}
 
 /* ============ Painel de evolução da fase ============ */
@@ -782,3 +765,36 @@ body.camera-lenta .particula{animation-duration:1.1s}
 .foguete-voa,.martelo-voa{position:absolute;line-height:1;pointer-events:none;will-change:transform;transform:translate(-50%,-50%);z-index:2}
 .foguete-voa{filter:drop-shadow(0 0 6px rgba(255,200,60,.95)) drop-shadow(0 0 14px rgba(255,120,30,.7))}
 .martelo-voa{filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+
+/* ---------- Faixas longas (barreiras): uma faixa inteira, com UMA palavra grande ---------- */
+.barreiras{--cel:calc(var(--tam,400px) / 8)}
+@supports (width:1cqw){ .barreiras{container-type:size;--cel:12.5cqw} }
+.faixa-longa{position:absolute;left:calc(var(--c0) * 12.5%);top:calc(var(--r0) * 12.5%);display:grid;place-items:center;
+  transition:left .4s ease,top .4s ease,width .4s ease,height .4s ease,opacity .4s,transform .4s;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.faixa-longa.h{width:calc(var(--len) * 12.5%);height:12.5%}
+.faixa-longa.v{height:calc(var(--len) * 12.5%);width:12.5%}
+.fl-corpo{position:relative;display:grid;place-items:center;border:3px solid #2a0716;border-radius:calc(var(--cel) * .36);overflow:hidden;box-sizing:border-box}
+.faixa-longa.h .fl-corpo,.fl-pedaco.h .fl-corpo{width:97%;height:90%;
+  background:linear-gradient(180deg,rgba(255,255,255,.28) 0,rgba(255,255,255,.06) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.38) 100%),
+             repeating-linear-gradient(90deg,#8b1a4a 0 calc(var(--cel) * .5),#6d1239 0 calc(var(--cel) * 1))}
+.faixa-longa.v .fl-corpo,.fl-pedaco.v .fl-corpo{height:97%;width:90%;
+  background:linear-gradient(90deg,rgba(255,255,255,.28) 0,rgba(255,255,255,.06) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.38) 100%),
+             repeating-linear-gradient(180deg,#8b1a4a 0 calc(var(--cel) * .5),#6d1239 0 calc(var(--cel) * 1))}
+/* tampas nas pontas (como um tubo) */
+.fl-tampa{position:absolute;background:radial-gradient(circle at 40% 35%,#c2386f,#5b0f30 70%);border:2px solid #2a0716;border-radius:calc(var(--cel) * .3)}
+.faixa-longa.h .fl-tampa{top:-2px;bottom:-2px;width:calc(var(--cel) * .26)}
+.faixa-longa.h .fl-tampa.a{left:-2px}.faixa-longa.h .fl-tampa.z{right:-2px}
+.faixa-longa.v .fl-tampa{left:-2px;right:-2px;height:calc(var(--cel) * .26)}
+.faixa-longa.v .fl-tampa.a{top:-2px}.faixa-longa.v .fl-tampa.z{bottom:-2px}
+/* a palavra ocupa a faixa inteira e diminui só quando a faixa fica curta */
+.fl-corpo b{position:relative;z-index:1;color:#fff;font-weight:900;text-transform:uppercase;white-space:nowrap;line-height:1;
+  text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.85);letter-spacing:.06em;
+  font-size:min(calc(var(--cel) * .62), calc(var(--cel) * var(--len) * .8 / (var(--n) * .74)))}
+.faixa-longa.v .fl-corpo b{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:-.06em;
+  font-size:min(calc(var(--cel) * .56), calc(var(--cel) * var(--len) * .84 / var(--n)))}
+.faixa-longa.bate .fl-corpo{animation:flBate .3s}
+@keyframes flBate{0%,100%{transform:none}30%{transform:scale(1.04)}60%{transform:scale(.97)}}
+.faixa-longa.some{opacity:0;transform:scale(.6)}
+/* pedaço que se solta da ponta */
+.fl-pedaco{position:absolute;left:calc(var(--c0) * 12.5%);top:calc(var(--r0) * 12.5%);width:12.5%;height:12.5%;display:grid;place-items:center;pointer-events:none;animation:flSolta .55s ease-in forwards}
+@keyframes flSolta{0%{transform:scale(1);opacity:1}40%{transform:scale(1.15) rotate(-8deg);opacity:1}100%{transform:scale(.2) rotate(25deg) translateY(30%);opacity:0}}

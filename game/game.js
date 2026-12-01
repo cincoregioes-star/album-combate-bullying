@@ -55,18 +55,19 @@ const L = {
 };
 /* Barreiras cor-de-rosa (fixas): cada dígito é quantos golpes a barreira aguenta.
    As peças passam por trás delas; quando a barreira some, a casa abre e as peças descem para ela. */
+/* Faixas: cada letra é UMA faixa inteira e reta (a, b). A faixa carrega uma palavra grande
+   e vai encurtando pelas pontas, um pedaço por combinação, até sumir. */
 const BARREIRAS = {
-  faixa:   ["........","........","........",".222222.","........","........","........","........"],
-  tubos:   ["........","........","22....22",".2....2.",".2....2.",".2....2.","........","........"],
-  muralha: ["........","........","22....22","........","........","22....22","........","........"],
-  ponte:   ["........","........","........","22233222","........","........","........","........"],
-  baixa:   ["........","........","........","........","........",".222222.","........","........"],
-  dupla:   ["........","........","2222....","........","........","....2222","........","........"]
+  faixa:   ["........","........","........",".aaaaaa.","........","........","........","........"],
+  baixa:   ["........","........","........","........","........",".aaaaaa.","........","........"],
+  ponte:   ["........","........","........","aaaaaaaa","........","........","........","........"],
+  dupla:   ["........","........","aaaa....","........","........","....bbbb","........","........"],
+  tubos:   [".a....b.",".a....b.",".a....b.",".a....b.",".a....b.",".a....b.","........","........"],
+  muralha: ["........","........","..a..b..","..a..b..","..a..b..","..a..b..","..a..b..","..a..b.."]
 };
-// palavras GRANDES nas faixas: as longas quebram em 2 linhas (o "-" marca onde)
-const PALAVRAS_BARREIRA = ["Medo", "Silên-cio", "Vergo-nha", "Culpa", "Segre-do", "Soli-dão", "Tris-teza", "Iso-lar", "Raiva", "Ódio"];
+const PALAVRAS_BARREIRA = ["Medo", "Silêncio", "Vergonha", "Culpa", "Segredo", "Solidão", "Tristeza", "Isolar", "Raiva", "Ódio"];
 const PALAVRAS_BLOCO = ["Apelido", "Deboche", "Ameaça", "Xingar", "Fofoca", "Insulto", "Boato", "Zoação", "Exclusão", "Humilhar", "Ofensa", "Ódio"];
-const contarBarreira = F => F.barreira ? BARREIRAS[F.barreira].join("").split("").filter((x, i) => /\d/.test(x) && L[F.layout].join("")[i] === "1").length : 0;
+const contarBarreira = F => F.barreira ? BARREIRAS[F.barreira].join("").split("").filter((x, i) => /[a-z]/.test(x) && L[F.layout].join("")[i] === "1").length : 0;
 const FASES = [
   // Página 1 — O que é bullying
   { pag: 1, nome: "Brincadeira ou bullying?", jog: 22, tipos: 5, layout: "cheio",
@@ -84,7 +85,7 @@ const FASES = [
   { pag: 1, nome: "A culpa não é de quem sofre", jog: 24, tipos: 5, layout: "ilhas", correntes: 6,
     caso: "Dizem que a Júlia \"pede\" para ser zoada porque é tímida. Ninguém merece ser agredido. Quebre as correntes do silêncio que prendem quem sofre.",
     obj: [{ t: "corrente" }, { t: "coletar", p: 3, n: 16 }] },
-  { pag: 1, nome: "Repetição machuca", jog: 26, tipos: 5, layout: "oval", barreira: "dupla", ofensas: 3, hp: [1, 1],
+  { pag: 1, nome: "Repetição machuca", jog: 26, tipos: 5, layout: "cheio", barreira: "dupla", ofensas: 3, hp: [1, 1],
     caso: "Uma \"zoeira\" de vez em quando virou rotina contra a Sofia. É a repetição que transforma a agressão em bullying.",
     obj: [{ t: "barreira" }, { t: "ofensa" }] },
   // Página 2 — Formas de bullying
@@ -110,7 +111,7 @@ const FASES = [
   { pag: 3, nome: "A tela não protege quem agride", jog: 26, tipos: 5, layout: "tela", celulares: 3,
     caso: "Um vídeo do Caio tropeçando caiu no grupo da turma e não para de ser repassado. Desligue os celulares com mensagens ofensivas antes que se espalhem!",
     obj: [{ t: "celular" }, { t: "coletar", p: 4, n: 18 }] },
-  { pag: 3, nome: "Print não é desculpa", jog: 27, tipos: 5, layout: "tela", barreira: "ponte", celulares: 2,
+  { pag: 3, nome: "Print não é desculpa", jog: 27, tipos: 5, layout: "cheio", barreira: "ponte", celulares: 2,
     caso: "Tiraram print de uma conversa da Lara e espalharam no grupo. Expor a intimidade de alguém é cyberbullying.",
     obj: [{ t: "barreira" }, { t: "celular" }] },
   { pag: 3, nome: "Perfil falso tem dono", jog: 27, tipos: 6, layout: "ponte", celulares: 4, ofensas: 5, hp: [1, 1],
@@ -148,7 +149,7 @@ const FASES = [
   { pag: 5, nome: "Espectador que age", jog: 29, tipos: 6, layout: "escada", ofensas: 9, hp: [1, 2], celulares: 3,
     caso: "Começou uma briga no pátio e já tem gente filmando. Não faça plateia: não filme, não compartilhe e chame um adulto.",
     obj: [{ t: "ofensa" }, { t: "celular" }] },
-  { pag: 5, nome: "Não compartilhe", jog: 31, tipos: 6, layout: "tela", barreira: "dupla", celulares: 4,
+  { pag: 5, nome: "Não compartilhe", jog: 31, tipos: 6, layout: "cheio", barreira: "dupla", celulares: 4,
     caso: "Um vídeo humilhante chegou no seu celular. Quem não repassa quebra a corrente do cyberbullying.",
     obj: [{ t: "barreira" }, { t: "celular" }] },
   { pag: 5, nome: "Rede de proteção", jog: 30, tipos: 6, layout: "cheio", ofensas: 8, hp: [1, 2], correntes: 6,
@@ -160,7 +161,7 @@ const FASES = [
   { pag: 5, nome: "Denunciar é proteger", jog: 30, tipos: 6, layout: "tela", celulares: 5, correntes: 5,
     caso: "O Téo recebe mensagens de ameaça toda noite. Guardar provas, bloquear, denunciar e contar a um adulto é o caminho.",
     obj: [{ t: "celular" }, { t: "corrente" }] },
-  { pag: 5, nome: "Família por perto", jog: 34, tipos: 6, layout: "coracao", barreira: "ponte", correntes: 5,
+  { pag: 5, nome: "Família por perto", jog: 34, tipos: 6, layout: "cheio", barreira: "ponte", correntes: 5,
     caso: "Os pais do Miguel perceberam a mudança e conversaram com a escola. Família e escola juntas protegem melhor.",
     obj: [{ t: "barreira" }, { t: "corrente" }] },
   // Página 6 — Escola que protege
@@ -173,7 +174,7 @@ const FASES = [
   { pag: 6, nome: "Roda de diálogo", jog: 37, tipos: 6, layout: "roda", ofensas: 7, hp: [1, 2], correntes: 5,
     caso: "Depois de um conflito, a turma senta em roda para conversar, ouvir e reparar o dano. Diálogo reconstrói a convivência.",
     obj: [{ t: "ofensa" }, { t: "corrente" }] },
-  { pag: 6, nome: "Reparar o dano", jog: 34, tipos: 6, layout: "diamante", barreira: "faixa", ofensas: 5, hp: [1, 2],
+  { pag: 6, nome: "Reparar o dano", jog: 34, tipos: 6, layout: "cheio", barreira: "faixa", ofensas: 5, hp: [1, 2],
     caso: "Quem agrediu pediu desculpas e ajudou a desfazer o boato. Reconhecer o erro e reparar o dano também educa.",
     obj: [{ t: "barreira" }, { t: "ofensa" }] },
   { pag: 6, nome: "Cultura de paz", jog: 36, tipos: 6, layout: "oval", ofensas: 8, hp: [1, 2], correntes: 4, celulares: 3,
@@ -540,8 +541,13 @@ function iniciarFase(n, Fx) {
   const metaPontos = F.jog * 95;
   G.metas = [Math.round(metaPontos * 0.45 / 50) * 50, Math.round(metaPontos / 50) * 50, Math.round(metaPontos * 1.6 / 50) * 50];
   if (F.barreira) {
-    const padrao = BARREIRAS[F.barreira].join(""); let w = 0;
-    for (let i = 0; i < N * N; i++) if (/\d/.test(padrao[i]) && G.ativo[i]) { G.bar[i] = { hp: +padrao[i], max: +padrao[i], palavra: PALAVRAS_BARREIRA[w++ % PALAVRAS_BARREIRA.length] }; G.ativo[i] = false; }
+    const padrao = BARREIRAS[F.barreira].join(""), ini = (((n | 0) * 3) + (Fx ? new Date().getDate() : 0)) % PALAVRAS_BARREIRA.length; G.faixas = {};
+    for (let i = 0; i < N * N; i++) if (/[a-z]/.test(padrao[i]) && G.ativo[i]) {
+      const id = padrao[i];
+      if (!G.faixas[id]) G.faixas[id] = { palavra: PALAVRAS_BARREIRA[(ini + Object.keys(G.faixas).length) % PALAVRAS_BARREIRA.length] };
+      G.bar[i] = { faixa: id, hp: 1, max: 1 }; G.ativo[i] = false;
+    }
+    Object.keys(G.faixas).forEach(id => { const cs = [...padrao].map((x, i) => x === id ? i : -1).filter(i => i >= 0); G.faixas[id].dir = new Set(cs.map(rowOf)).size === 1 ? "h" : "v"; });
     G.barreirasTotal = G.bar.filter(Boolean).length;
   }
   gerarGrade();
@@ -705,24 +711,30 @@ function desenharPeca(el, it, i) {
 /* Barreiras: faixas cor-de-rosa com palavras. Ficam por cima das peças (as peças passam por trás). */
 function renderBarreiras() {
   const cb = $("camadaBarreiras"); if (!cb) return;
-  const tem = i => i >= 0 && i < N * N && !!G.bar[i];
-  for (let i = 0; i < N * N; i++) {
-    let el = cb.querySelector(`[data-b="${i}"]`);
-    const b = G.bar[i];
-    if (!b) { if (el) { el.classList.add("some"); setTimeout(() => el.remove(), 350); el.removeAttribute("data-b"); } continue; }
-    if (!el) { el = document.createElement("div"); el.dataset.b = i; el.style.setProperty("--r", rowOf(i)); el.style.setProperty("--c", colOf(i)); el.innerHTML = `<span class="bar-fita"><b>${esc(b.palavra).replace("-", "-<br>")}</b></span>`; cb.appendChild(el); }
-    const r = rowOf(i), c = colOf(i);
-    const e = c > 0 && tem(i - 1), d = c < N - 1 && tem(i + 1), cima = r > 0 && tem(i - N), baixo = r < N - 1 && tem(i + N);
-    const ori = (e || d) ? "horiz" : (cima || baixo) ? "vert" : "solta";
-    el.className = `barreira hp${b.hp} ${ori}` + (e ? " liga-e" : "") + (d ? " liga-d" : "") + (cima ? " liga-c" : "") + (baixo ? " liga-b" : "");
-  }
+  const pedacos = {};
+  for (let i = 0; i < N * N; i++) { const b = G.bar[i]; if (b) (pedacos[b.faixa] = pedacos[b.faixa] || []).push(i); }
+  const vivos = new Set();
+  Object.keys(pedacos).forEach(id => {
+    const cs = pedacos[id], f = G.faixas[id], rs = cs.map(rowOf), ks = cs.map(colOf);
+    const r0 = Math.min(...rs), c0 = Math.min(...ks), len = f.dir === "v" ? Math.max(...rs) - r0 + 1 : Math.max(...ks) - c0 + 1;
+    let el = cb.querySelector(`[data-f="${id}"]`);
+    if (!el) {
+      el = document.createElement("div"); el.dataset.f = id; el.className = "faixa-longa " + f.dir;
+      el.style.setProperty("--n", [...f.palavra].length);
+      el.innerHTML = `<div class="fl-corpo"><i class="fl-tampa a"></i><b>${esc(f.palavra)}</b><i class="fl-tampa z"></i></div>`;
+      cb.appendChild(el);
+    }
+    el.style.setProperty("--r0", r0); el.style.setProperty("--c0", c0); el.style.setProperty("--len", len);
+    vivos.add(id);
+  });
+  cb.querySelectorAll("[data-f]").forEach(el => { if (!vivos.has(el.dataset.f)) { el.classList.add("some"); el.removeAttribute("data-f"); setTimeout(() => el.remove(), 450); } });
 }
 /* Faixa = blocos de barreira ligados entre si. Uma combinação ao lado da faixa
    quebra o bloco da PONTA mais próximo; a faixa vai encurtando até desaparecer. */
 function faixaDe(i) {
-  const vistos = new Set([i]), fila = [i];
-  while (fila.length) { const x = fila.pop(); vizinhos(x).forEach(v => { if (G.bar[v] && !vistos.has(v)) { vistos.add(v); fila.push(v); } }); }
-  return [...vistos];
+  const id = G.bar[i] && G.bar[i].faixa, r = [];
+  for (let x = 0; x < N * N; x++) if (G.bar[x] && G.bar[x].faixa === id) r.push(x);
+  return r;
 }
 function quebrarPontaBarreira(faixa, perto) {
   const naFaixa = new Set(faixa);
@@ -731,8 +743,12 @@ function quebrarPontaBarreira(faixa, perto) {
   if (!pontas.length) pontas = faixa;
   const dist = x => Math.abs(rowOf(x) - rowOf(perto)) + Math.abs(colOf(x) - colOf(perto));
   const alvo = pontas.reduce((m, x) => dist(x) < dist(m) ? x : m);
-  const el = document.querySelector(`#camadaBarreiras [data-b="${alvo}"]`);
+  const id = G.bar[alvo].faixa, el = document.querySelector(`#camadaBarreiras [data-f="${id}"]`);
   if (el) { el.classList.remove("bate"); void el.offsetWidth; el.classList.add("bate"); }
+  // o pedaço da ponta se solta e some
+  const cb = $("camadaBarreiras"), pd = document.createElement("div");
+  pd.className = "fl-pedaco " + (G.faixas[id] ? G.faixas[id].dir : "h"); pd.style.setProperty("--r0", rowOf(alvo)); pd.style.setProperty("--c0", colOf(alvo));
+  pd.innerHTML = '<div class="fl-corpo"></div>'; if (cb) { cb.appendChild(pd); setTimeout(() => pd.remove(), 600); }
   SOM.ofensa();
   G.bar[alvo] = null; G.ativo[alvo] = true; G.barreirasQuebradas++;
   const p = centroCasa(alvo); particulas(p.x, p.y, "💥", 5);
@@ -774,7 +790,7 @@ function textoObjetivo(o, F) {
   if (o.t === "ofensa") return `Desfaça ${F ? F.ofensas : G.ofensasTotal} nuvens de ofensa 💢`;
   if (o.t === "celular") return `Desligue todos os celulares com mensagem ofensiva 📱 (eles se espalham!)`;
   if (o.t === "bloco") return `Quebre ${F ? F.blocos : G.blocosTotal} blocos de palavras que ferem 🧱 (3 combinações ao lado de cada um)`;
-  if (o.t === "barreira") return `Derrube ${F ? contarBarreira(F) : G.barreirasTotal} blocos das barreiras 🎀 (cada combinação ao lado quebra a ponta da faixa)`;
+  if (o.t === "barreira") return `Destrua as faixas de palavras 🎀 (${F ? contarBarreira(F) : G.barreirasTotal} pedaços: cada combinação ao lado quebra a ponta da faixa)`;
   return `Quebre ${F ? F.correntes : G.correntesTotal} correntes do silêncio ⛓️`;
 }
 function progressoObjetivos() {
