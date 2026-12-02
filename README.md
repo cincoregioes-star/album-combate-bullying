@@ -21,7 +21,7 @@ cincoregioes@gmail.com
 - **5 simulados de 10 questões.** Quem acerta 10 ganha 1 pacote; com qualquer erro ganha 1 figurinha. As alternativas corretas são redistribuídas automaticamente.
 - **Desafio Final** (10 questões) e **Missão Resgate** (5 questões).
 - **Pesquisa 1** (diagnóstico inicial) e **Pesquisa 2** (avaliação final), anônimas, com indicadores de antes e depois.
-- **Game Missão Respeito** (match-3) com 18 fases pedagógicas e mini-histórias, mascote, situações-problema com explicação, desafio do dia, baú diário, sequência de vitórias e área do professor. Cada fase vencida manda uma figurinha para o álbum uma única vez. Detalhes em `game/README.md`.
+- **Game Missão Respeito** (match-3) com 36 fases pedagógicas e mini-histórias, 10 músicas de fundo, faixas de palavras a destruir, figurinha liberada só com a resposta certa da situação-problema, mascote, situações-problema com explicação, desafio do dia, baú diário, sequência de vitórias e área do professor. Cada fase vencida manda uma figurinha para o álbum uma única vez. Detalhes em `game/README.md`.
 - **Painel dos professores** (`professor.html`) com login por nome de usuário, impacto antes e depois, ciclos, concluintes e exportação em CSV.
 - **PWA** offline e **APK Android**.
 
@@ -73,3 +73,6 @@ Endereço: `https://cincoregioes-star.github.io/album-combate-bullying/`. O QR C
 - Senha da Secretaria: o SQL cria o usuário `secretaria` com senha aleatória. Para definir a sua, rode no SQL Editor:
   `update public.cbp_usuarios set senha_hash = extensions.crypt('SUA-SENHA', extensions.gen_salt('bf')) where usuario = 'secretaria';`
 - As pesquisas inicial e final continuam em papel, anônimas.
+
+### Atualizações do banco do painel
+Já aplicadas no projeto `combate-bullying`: `PAINEL_PILOTO.sql`, `_v2`, `_v3`, `_v4` (pedidos de reinício pelo painel) e `_v5` (histórico de reinícios com cópia do progresso do aluno).
