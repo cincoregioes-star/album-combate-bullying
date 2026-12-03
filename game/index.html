@@ -217,6 +217,7 @@ body.no-jogo .ceu i{opacity:.45}
 /* v24: câmera lenta */
 #telaJogo::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:29;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 160px 60px #000c}
 #telaJogo.lento::before{opacity:1}
+.cj-versao{opacity:.55;font-size:11px;width:100%;text-align:center}
 </style>
 </head>
 <body>
@@ -3855,7 +3856,7 @@ window.__VOZES={"Massa!": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTG
   var pend = false;
   function encaixarTudo() {
     if (pend) return; pend = true;
-    requestAnimationFrame(function () { pend = false; instalarOpcaoVoz(); creditoVoz(); botaoAlbum(); avisoAlbum(); var tj2 = document.getElementById("telaJogo"); document.body.classList.toggle("no-jogo", !!(tj2 && tj2.classList.contains("ativa"))); montarLayoutCJ(); encaixarColunas(); organizarColecao(); encaixarInicio(); encaixarMapa(); encaixarJanela(); });
+    requestAnimationFrame(function () { pend = false; instalarOpcaoVoz(); creditoVoz(); botaoAlbum(); versao(); avisoAlbum(); var tj2 = document.getElementById("telaJogo"); document.body.classList.toggle("no-jogo", !!(tj2 && tj2.classList.contains("ativa"))); montarLayoutCJ(); encaixarColunas(); organizarColecao(); encaixarInicio(); encaixarMapa(); encaixarJanela(); });
   }
   window.__encaixar = encaixarTudo;
 
@@ -4002,6 +4003,10 @@ window.__VOZES={"Massa!": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTG
     var p = document.createElement("p"); p.className = "album-ok"; p.textContent = "📒 Esta figurinha foi para o seu álbum!";
     var ref = j.querySelector(".premios") || j.querySelector(".acoes"); ref ? j.insertBefore(p, ref) : j.appendChild(p);
     albumOk = false;
+  }
+  function versao() {
+    var rod = document.querySelector("#telaInicio .rodape"); if (!rod || rod.querySelector(".cj-versao")) return;
+    var v = document.createElement("small"); v.className = "cj-versao"; v.textContent = "versão 27 · falas em fila"; rod.appendChild(v);
   }
   function botaoAlbum() {
     if (!window.CB_ALBUM_URL || document.getElementById("btnVoltarAlbum")) return;
