@@ -3720,42 +3720,59 @@ window.__VOZES={"Massa!": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTG
   /* Falas gravadas (ElevenLabs, voz Nassif). Se faltar alguma, usa a voz do aparelho. */
   var CLIPES = {}, clipeAtual = null;
   Object.keys(window.__VOZES || {}).forEach(function (t) { try { var a = new Audio(window.__VOZES[t]); a.preload = "auto"; CLIPES[t] = a; } catch (e) {} });
-  function dizer(txt, interromper) {
+  /* Fila de falas: uma fala nunca corta a outra.
+     Enquanto uma toca, guarda só UMA próxima (a mais importante); fala de combo que esperou demais é descartada. */
+  var falando = false, pendente = null, fimTimer = null;
+  var PRIO = { inicio: 1, n1: 1, n2: 2, n3: 3, bonus: 4, semJogadas: 5, derrota: 5, vitoria: 5, certificado: 5, sistema: 5 };
+  function terminou() {
+    clearTimeout(fimTimer); falando = false;
+    if (!pendente) return;
+    var p = pendente; pendente = null;
+    if (p.prio <= 3 && Date.now() - p.t > 2200) return; // combo atrasado: já passou a hora
+    setTimeout(function () { tocar(p.txt); }, 120);
+  }
+  function tocar(txt) {
     if (!vozLigada || !somPermitido() || !txt) return;
+    falando = true;
+    clearTimeout(fimTimer); fimTimer = setTimeout(terminou, 6000); // segurança caso o "ended" não chegue
     if (CLIPES[txt]) {
       try {
-        if (clipeAtual && interromper !== false) { clipeAtual.pause(); clipeAtual.currentTime = 0; }
-        var c = CLIPES[txt]; c.currentTime = 0; c.volume = Math.min(1, volume()); clipeAtual = c;
-        var p = c.play(); if (p && p.catch) p.catch(function () {});
+        var c = CLIPES[txt]; c.onended = terminou; c.currentTime = 0; c.volume = Math.min(1, volume()); clipeAtual = c;
+        var pr = c.play(); if (pr && pr.catch) pr.catch(function () { terminou(); });
         return;
       } catch (e) {}
     }
     try {
-      if (interromper !== false) syn.cancel();
       var u = new SpeechSynthesisUtterance(txt);
       u.lang = "pt-BR"; if (vozEscolhida) u.voice = vozEscolhida;
-      u.rate = 1.08; u.pitch = 1.25; u.volume = volume();
+      u.rate = 1.08; u.pitch = 1.25; u.volume = volume(); u.onend = terminou; u.onerror = terminou;
       syn.speak(u);
-    } catch (e) {}
+    } catch (e) { terminou(); }
+  }
+  function dizer(txt, prio) {
+    if (!vozLigada || !somPermitido() || !txt) return;
+    prio = prio || 1;
+    if (!falando) { tocar(txt); return; }
+    if (!pendente || prio >= pendente.prio) pendente = { txt: txt, prio: prio, t: Date.now() };
   }
   var nivelAtual = 0, ultimoN1 = 0;
   window.__voz = {
     combo: function (e) {
-      if (e < 0) { var b = FRASES.bonus[0]; dizer(b); nivelAtual = 0; return b; }
+      if (e < 0) { var b = FRASES.bonus[0]; dizer(b, PRIO.bonus); nivelAtual = 0; return b; }
       if (e < 2) return null;
       if (e === 2) nivelAtual = 0; // começou uma cascata nova
       var n = e >= 5 ? 3 : e >= 3 ? 2 : 1;
       var frase = sortear("n" + n);
       if (n > nivelAtual) {
         var agora = Date.now();
-        if (n > 1 || agora - ultimoN1 > 2500) { dizer(frase); if (n === 1) ultimoN1 = agora; }
+        if (n > 1 || agora - ultimoN1 > 2500) { dizer(frase, n); if (n === 1) ultimoN1 = agora; }
         nivelAtual = n;
       }
       return frase;
     },
-    falar: function (k) { dizer(sortear(k)); },
+    falar: function (k) { dizer(sortear(k), PRIO[k] || 1); },
     ligada: function () { return vozLigada; },
-    ligar: function (v) { vozLigada = !!v; try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} if (!v) { if (syn) syn.cancel(); if (clipeAtual) clipeAtual.pause(); } else dizer("Voz ligada!"); },
+    ligar: function (v) { vozLigada = !!v; try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} if (!v) { pendente = null; if (syn) syn.cancel(); if (clipeAtual) clipeAtual.pause(); terminou(); } else dizer("Voz ligada!", PRIO.sistema); },
     suportada: !!syn
   };
 
